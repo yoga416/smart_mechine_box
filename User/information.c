@@ -229,14 +229,14 @@ void check_missed_doses(void){
 
     static uint8_t recorded_minute[3] = {0xFF, 0xFF, 0xFF};
     int idx = -1;
-    /*在吃药时间点后三十分钟时检查是否吃药*/
-    if(current_time.hour == my_meds[0].hour && current_time.min == my_meds[0].min+30) {
+    /*在吃药时间点后十分钟时检查是否吃药*/
+    if(current_time.hour == my_meds[0].hour && current_time.min == my_meds[0].min+10) {
         idx = 0;
     } 
-    else if(current_time.hour == my_meds[1].hour && current_time.min == my_meds[1].min+30) {
+    else if(current_time.hour == my_meds[1].hour && current_time.min == my_meds[1].min+10) {
         idx = 1;
     } 
-    else if(current_time.hour == my_meds[2].hour && current_time.min == my_meds[2].min+30) {
+    else if(current_time.hour == my_meds[2].hour && current_time.min == my_meds[2].min+10) {
         idx = 2;
     }
 

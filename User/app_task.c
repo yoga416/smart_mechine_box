@@ -248,13 +248,25 @@ void app_task(void *pvParameters)
 
 void lcd_task(void *pvParameters)
 {
+
+    uint32_t last_tick = 0;
+    uint32_t current_tick = 0;
+
     for(;;) {
 
         if(xSemaphoreTake(xGuiMutex, portMAX_DELAY) == pdTRUE) {
-            lv_tick_inc(10);      // 先递增 LVGL tick
+            lv_tick_inc(20);      // 先递增 LVGL tick
             lv_timer_handler();  // 处理 LVGL 定时器
             xSemaphoreGive(xGuiMutex);
         }
+
+                //lcd触摸扫描
+              current_tick = xTaskGetTickCount();
+              if ((current_tick - last_tick) >= pdMS_TO_TICKS(20)) {
+                  FT6336_Scan();
+                  last_tick = current_tick;
+              }
+
         //设置看门狗事件位，表示 lcd_task 正常运行
         xEventGroupSetBits(xWatchdogEventGroup, WDOG_BIT_LCD_TASK);
         vTaskDelay(pdMS_TO_TICKS(5)); // 每5ms更新一次 LCD
@@ -278,12 +290,10 @@ void sensor_lcd_task(void *pvParameters)
 
     for(;;)
     {
-        // 1. 触摸屏扫描
-        FT6336_Scan();
 
         // 每1秒检查一次是否漏服
         current_tick = xTaskGetTickCount();
-        if ((current_tick - last_miss_check_tick) >= pdMS_TO_TICKS(500)) {
+        if ((current_tick - last_miss_check_tick) >= pdMS_TO_TICKS(1000)) {
             check_missed_doses();
             Update_Medication_LEDs(); // 根据最新的漏服检查结果更新 LED 状态
             Buzzer_Control();         // 更新用药提示蜂鸣器
@@ -979,7 +989,7 @@ void check_medication_time(void) {
         else if (diff_mins < -12 * 60) diff_mins += 24 * 60;
         
         //APP_LOG("[App] Checking med #%d: target time %02d:%02d, diff_mins = %d\n", i+1, my_meds[i].hour, my_meds[i].min, diff_m
-        if (diff_mins >= -30 &&diff_mins < 30) { // 当前时间在吃药时间的前后30分钟内
+        if (diff_mins >= -30 &&diff_mins < 10) { // 当前时间在吃药时间的前30分钟和后十分钟内
             is_time_to_eat = 1; 
             active_med_idx = i; // 把当前触发的这顿药的编号记下来
             break; 

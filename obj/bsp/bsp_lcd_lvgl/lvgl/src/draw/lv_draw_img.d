@@ -4,7 +4,7 @@ bsp/bsp_lcd_lvgl/lvgl/src/draw/lv_draw_img.o: \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/lv_img_decoder.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/../lv_conf_internal.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/../lv_conf_kconfig.h \
- D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl/lv_conf.h \
+ D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl/lv_conf.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/lv_img_buf.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/../misc/lv_color.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/../misc/../lv_conf_internal.h \
@@ -101,7 +101,7 @@ bsp/bsp_lcd_lvgl/lvgl/src/draw/lv_draw_img.o: \
 
 ../bsp/bsp_lcd_lvgl/lvgl/src/draw/../lv_conf_kconfig.h:
 
-D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl/lv_conf.h:
+D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl/lv_conf.h:
 
 ../bsp/bsp_lcd_lvgl/lvgl/src/draw/lv_img_buf.h:
 

@@ -1,6 +1,6 @@
 ################################################################################
 # MRS Version: 1.9.1
-# Automatically-generated file. Do not edit!
+# 自动生成的文件。不要编辑！
 ################################################################################
 
 -include ../makefile.init
@@ -125,12 +125,12 @@ SECONDARY_SIZE += \
 SmartMedBox.siz \
 
 
-# All Target
+# 所有目标
 all: SmartMedBox.elf secondary-outputs
 
-# Tool invocations
+# 工具调用
 SmartMedBox.elf: $(OBJS) $(USER_OBJS)
-	@	@	riscv-none-embed-gcc -march=rv32imacxw -mabi=ilp32 -msmall-data-limit=8 -msave-restore -Os -fmessage-length=0 -fsigned-char -ffunction-sections -fdata-sections -fno-common -Wunused -Wuninitialized  -g -T "D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\SmartMedBox\Ld\Link.ld" -nostartfiles -Xlinker --gc-sections -Wl,-Map,"SmartMedBox.map" --specs=nano.specs --specs=nosys.specs -o "SmartMedBox.elf" $(OBJS) $(USER_OBJS) $(LIBS)
+	@	@	riscv-none-embed-gcc -march=rv32imacxw -mabi=ilp32 -msmall-data-limit=8 -msave-restore -Os -fmessage-length=0 -fsigned-char -ffunction-sections -fdata-sections -fno-common -Wunused -Wuninitialized  -g -T "D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\Ld\Link.ld" -nostartfiles -Xlinker --gc-sections -Wl,-Map,"SmartMedBox.map" --specs=nano.specs --specs=nosys.specs -o "SmartMedBox.elf" $(OBJS) $(USER_OBJS) $(LIBS)
 	@	@
 SmartMedBox.hex: SmartMedBox.elf
 	@	riscv-none-embed-objcopy -O ihex "SmartMedBox.elf"  "SmartMedBox.hex"
@@ -141,7 +141,7 @@ SmartMedBox.lst: SmartMedBox.elf
 SmartMedBox.siz: SmartMedBox.elf
 	@	riscv-none-embed-size --format=berkeley "SmartMedBox.elf"
 	@	@
-# Other Targets
+# 其他目标
 clean:
 	-$(RM) $(ASM_UPPER_DEPS)$(OBJS)$(SECONDARY_FLASH)$(SECONDARY_LIST)$(SECONDARY_SIZE)$(ASM_DEPS)$(S_DEPS)$(S_UPPER_DEPS)$(C_DEPS) SmartMedBox.elf
 	-@

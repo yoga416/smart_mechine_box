@@ -345,7 +345,7 @@ Delay_Ms(2000);
     } else {
         printf("FT6336 Failed!\r\n");
     }
-    
+
     /* 初始化 SPI2 接口和 W25Q 外部闪存 */
     W25Q_Init();
 

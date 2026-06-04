@@ -5,7 +5,7 @@ bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/lv_draw_sw_dither.o: \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/../../core/../misc/lv_area.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/../../core/../misc/../lv_conf_internal.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/../../core/../misc/../lv_conf_kconfig.h \
- D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl/lv_conf.h \
+ D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl/lv_conf.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/lv_draw_sw_gradient.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/../../misc/lv_color.h \
  ../bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/../../misc/../lv_conf_internal.h \
@@ -37,7 +37,7 @@ bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/lv_draw_sw_dither.o: \
 
 ../bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/../../core/../misc/../lv_conf_kconfig.h:
 
-D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl/lv_conf.h:
+D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl/lv_conf.h:
 
 ../bsp/bsp_lcd_lvgl/lvgl/src/draw/sw/lv_draw_sw_gradient.h:
 
