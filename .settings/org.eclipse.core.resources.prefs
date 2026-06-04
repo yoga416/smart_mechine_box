@@ -1,0 +1,16 @@
+eclipse.preferences.version=1
+encoding//System/system.c=UTF-8
+encoding//User/app_task.c=UTF-8
+encoding//User/app_task.h=UTF-8
+encoding//User/information.c=UTF-8
+encoding//User/information.h=UTF-8
+encoding//bsp/bsp_lcd_lvgl/General_File/app/custom/custom.c=UTF-8
+encoding//bsp/bsp_lcd_lvgl/General_File/app/generated/gui_guider.h=UTF-8
+encoding//bsp/bsp_lcd_lvgl/General_File/app/generated/setup_scr_screen.c=UTF-8
+encoding//bsp/bsp_lcd_lvgl/General_File/app/generated/setup_scr_screen_1.c=UTF-8
+encoding//bsp/bsp_lcd_lvgl/General_File/app/generated/setup_scr_screen_2.c=UTF-8
+encoding//bsp/bsp_lcd_lvgl/General_File/app/generated/setup_scr_screen_3.c=UTF-8
+encoding//bsp/bsp_max_30102/bsp_max_30102_handler.c=UTF-8
+encoding//bsp/bsp_tianwen/bsp_tianwen_tesk.c=UTF-8
+encoding//bsp/usart_wifi_esp/facial.c=UTF-8
+encoding//middlesware/MAX_30102_algorithm/algorithm_1.c=UTF-8
