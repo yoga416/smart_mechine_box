@@ -8,13 +8,29 @@
 
 
 #define FR_USART_BAUDRATE 115200
-// ---------------------------- 协议参数 ----------------------------
+// ---------------------------- Protocol parameters ----------------------------
 #define FR_PACKET_HEAD_VAL       0x5A
 #define FR_PACKET_TAIL_VAL       0xFF
-#define FR_MAX_PAYLOAD_LEN       32          // 最大数据净荷长度
-#define FR_USART_BUFFER_SIZE     64          // 接收缓冲区大小
+#define FR_MAX_PAYLOAD_LEN       32          // Max payload length
+#define FR_USART_BUFFER_SIZE     64          // Receive buffer size
 
-/*数据帧格式为*/
-/* [帧头] [传感器ID] [数据长度] [数据净荷] [CRC] [帧尾] */
+/* Frame format: */
+/* [HEAD] [SensorID] [DataLen] [Payload...] [CRC] [TAIL] */
+/* CRC8: poly=0x07, init=0x00, computed over HEAD+SensorID+DataLen+Payload */
+
+// Start face recognition frame:  0x5A 0x00 0x03 0x01 0x5A 0x5A 0xAB 0xFF
+// Recog success frame (user 1):  0x5A 0x00 0x03 0x01 0x01 0x00 0xB1 0xFF
+// Recog success frame (user 2):  0x5A 0x00 0x03 0x01 0x01 0x01 0xB6 0xFF
+// Recog success frame (user 3):  0x5A 0x00 0x03 0x01 0x01 0x02 0xBF 0xFF
+
+// Recog failure frame:           0x5A 0x00 0x03 0x01 0x00 0x00 0xA4 0xFF
+
+// Reg success frame:             0x5A 0x00 0x03 0x00 0x00 0x00 0xCF 0xFF
+// Reg failure frame:             0x5A 0x00 0x03 0x00 0x03 0x00 0xF0 0xFF
+
+// Payload format (3 bytes):
+//   [0] Command: Register(0x00) / Recognize(0x01)
+//   [1] Result:  RegFail(0x03)/RecogFail(0x00), RegSuccess(0x00)/RecogSuccess(0x01)
+//   [2] UserID:  0x00 / 0x01 / 0x02 ...
 
 #endif // __FACIAL_REG_H

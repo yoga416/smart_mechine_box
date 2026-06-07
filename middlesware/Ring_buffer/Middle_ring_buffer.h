@@ -11,13 +11,13 @@
 #define MAX_PAYLOAD_LEN   32         // 允许的变长数据最大长度
 
 // 传感器id定义
-#define SENSOR_ID_TEMPERATURE_HUMIDITY          0x00
-#define SENSOR_ID_MLX_AMBIENT_TEMP              0x01
-#define SENSOR_ID_MLX_OBJECT_TEMP               0x02
+#define SENSOR_ID_TEMPERATURE_HUMIDITY          0x00// SHT40 同时发送温度和湿度
+#define SENSOR_ID_MLX_AMBIENT_TEMP              0x01// MLX90614 环境温度
+#define SENSOR_ID_MLX_OBJECT_TEMP               0x02// MLX90614 物体温度（如果单独发送的话）
 #define SENSOR_ID_MLX_TEMP_BOTH                 0x03 // MLX90614 同时发送环境温度和物体温度
 #define SENSOR_ID_HEART_RATE_SPO2               0x04 // 建议心率和血氧打包成一个结构发送
-#define CMD_UPLOAD_MISSED_MED                   0x20 // 新增：漏服记录上传
-#define CMD_MED_SCHEDULE_UPLOAD              0x21 // 新增：药物服用计划上传
+#define CMD_UPLOAD_MISSED_MED                   0x20 // Missed medication record upload
+// Note: CMD_MED_SCHEDULE_UPLOAD is defined in app_task.h (0x31)
 
 // 新版应用层数据包结构 (存入 RingBuffer 的纯净数据，不含帧头尾)
 typedef struct {

@@ -267,7 +267,8 @@ bsp/bsp_lcd_lvgl/General_File/app/custom/custom.o: \
  D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\FreeRTOS\include/event_groups.h \
  D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\FreeRTOS\include/timers.h \
  D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\middlesware\Ring_buffer/Middle_ring_buffer.h \
- D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\User/information.h
+ D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\User/information.h \
+ d:\embedded_systems_app_install\academic_project\embedded_codesmartmedbox\smartmedbox\bsp\bsp_tianwen\bsp_tianwen_reg.h
 
 D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\bsp\bsp_lcd_lvgl\lvgl/lvgl.h:
 
@@ -804,3 +805,5 @@ D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartM
 D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\middlesware\Ring_buffer/Middle_ring_buffer.h:
 
 D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\User/information.h:
+
+d:\embedded_systems_app_install\academic_project\embedded_codesmartmedbox\smartmedbox\bsp\bsp_tianwen\bsp_tianwen_reg.h:

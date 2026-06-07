@@ -17,30 +17,31 @@ typedef struct {
 
 /*LED引脚定义*/
 #define LED1_PORT GPIOC
-#define LED1_PIN  GPIO_Pin_2
-#define LED2_PORT GPIOC
-#define LED2_PIN  GPIO_Pin_3
-#define LED3_PORT GPIOC
-#define LED3_PIN  GPIO_Pin_4
+#define LED1_PIN  GPIO_Pin_2//用户1的药品一的 LED，
 
-#define LED4_PORT GPIOB
-#define LED4_PIN  GPIO_Pin_2
+#define LED2_PORT GPIOC
+#define LED2_PIN  GPIO_Pin_3//用户1的药品二的 LED，
+
+#define LED3_PORT GPIOC
+#define LED3_PIN  GPIO_Pin_4//用户1的药品三的 LED，
+#define LED4_PORT GPIOC
+#define LED4_PIN  GPIO_Pin_5//用户2的药品一的 LED，
 
 #define LED5_PORT GPIOE
-#define LED5_PIN  GPIO_Pin_8
+#define LED5_PIN  GPIO_Pin_8//用户2的药品二的 LED，
 #define LED6_PORT GPIOE
-#define LED6_PIN  GPIO_Pin_10
+#define LED6_PIN  GPIO_Pin_10//用户2的药品三的 LED，
 #define LED7_PORT GPIOE
-#define LED7_PIN  GPIO_Pin_12
+#define LED7_PIN  GPIO_Pin_12//用户3的药品一的 LED，
 #define LED8_PORT GPIOE
-#define LED8_PIN  GPIO_Pin_14
+#define LED8_PIN  GPIO_Pin_14//用户3的药品二的 LED，
 
 #define LED9_PORT GPIOD
-#define LED9_PIN  GPIO_Pin_10
+#define LED9_PIN  GPIO_Pin_10//用户3的药品三的 LED，
 
 /*蜂鸣器引脚定义*/
 #define BUZZER_GPIO_PORT GPIOD
-#define BUZZER_PIN GPIO_Pin_11
+#define BUZZER_PIN GPIO_Pin_11//蜂鸣器连接在 PD11
 
 // 函数声明
 void BSP_RTC_Init(void); // 初始化RTC并设置时间

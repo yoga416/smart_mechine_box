@@ -14,7 +14,7 @@
 #include "events_init.h"
 #include "widgets_init.h"
 #include "../bsp/bsp_lcd_lvgl/General_File/app/custom/custom.h"
-#include "app_task.h" // 包含全局数据结构和函数声明
+#include "app_task.h" // Include global data structures and function declarations
 void setup_scr_screen_3(lv_ui *ui)
 {
     // Write codes screen_3
@@ -43,14 +43,14 @@ void setup_scr_screen_3(lv_ui *ui)
     lv_obj_set_style_pad_all(ui->screen_3_cont_1, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
     lv_obj_set_style_shadow_width(ui->screen_3_cont_1, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
 
-    // ================== 核心逻辑：界面内容分发 ==================
+    // ================== Core logic: UI content distribution ==================
     if (g_ui_data[g_current_active_user_id].screen_3_update_step==true) {
         /*
-         * 状态一：已到吃药时间
-         * 动态生成药品一、药品二、药品三的提示文本及对应确认按钮
+         * State 1: Medicine time reached
+         * Dynamically generate prompts and confirm buttons for med1, med2, med3
          */
         
-        // 药品一
+        // Medicine 1
         lv_obj_t * label_med1 = lv_label_create(ui->screen_3_cont_1);
         lv_label_set_text(label_med1, "Mechine 1");
         lv_obj_set_style_text_font(label_med1, &lv_font_montserrat_16, 0);
@@ -62,7 +62,7 @@ void setup_scr_screen_3(lv_ui *ui)
         lv_obj_t * btn_med1_label = lv_label_create(btn_med1);
         lv_obj_set_style_text_font(btn_med1_label, &lv_font_SourceHanSerifSC_Regular_20, 0);
         lv_obj_center(btn_med1_label);
-        // 根据 g_med_status 设置初始状态
+        // Set initial state based on g_med_status
         if (g_ui_data[g_current_active_user_id].med_status[0]==true) {
             lv_label_set_text(btn_med1_label, "记录");
             lv_obj_add_state(btn_med1, LV_STATE_DISABLED);
@@ -72,7 +72,7 @@ void setup_scr_screen_3(lv_ui *ui)
         lv_obj_add_event_cb(btn_med1, btn_take_med_event_cb, LV_EVENT_CLICKED, NULL);
         ui->screen_3_btn_med1 = btn_med1;
 
-        // 药品二
+        // Medicine 2
         lv_obj_t * label_med2 = lv_label_create(ui->screen_3_cont_1);
         lv_label_set_text(label_med2, "Mechine 2");
         lv_obj_set_style_text_font(label_med2, &lv_font_montserrat_16, 0);
@@ -84,7 +84,7 @@ void setup_scr_screen_3(lv_ui *ui)
         lv_obj_t * btn_med2_label = lv_label_create(btn_med2);
         lv_obj_set_style_text_font(btn_med2_label, &lv_font_SourceHanSerifSC_Regular_20, 0);
         lv_obj_center(btn_med2_label);
-        // 根据 g_ui_data[g_current_active_user_id].med_status 设置初始状态
+        // Set initial state based on g_ui_data[g_current_active_user_id].med_status
         if (g_ui_data[g_current_active_user_id].med_status[1]==true) {
             lv_label_set_text(btn_med2_label, "记录");
             lv_obj_add_state(btn_med2, LV_STATE_DISABLED);
@@ -92,9 +92,9 @@ void setup_scr_screen_3(lv_ui *ui)
             lv_label_set_text(btn_med2_label, "吃药");
         }
         lv_obj_add_event_cb(btn_med2, btn_take_med_event_cb, LV_EVENT_CLICKED, NULL);
-        ui->screen_3_btn_med2 = btn_med2; // 【修复】保存指针到 guider_ui
+        ui->screen_3_btn_med2 = btn_med2; // [Fix] Save pointer to guider_ui
 
-        // 药品三
+        // Medicine 3
         lv_obj_t * label_med3 = lv_label_create(ui->screen_3_cont_1);
         lv_label_set_text(label_med3, "Mechine 3");
         lv_obj_set_style_text_font(label_med3, &lv_font_montserrat_16, 0);
@@ -106,7 +106,7 @@ void setup_scr_screen_3(lv_ui *ui)
         lv_obj_t * btn_med3_label = lv_label_create(btn_med3);
         lv_obj_set_style_text_font(btn_med3_label, &lv_font_SourceHanSerifSC_Regular_20, 0);
         lv_obj_center(btn_med3_label);
-        // 根据 g_ui_data[g_current_active_user_id].med_status 设置初始状态
+        // Set initial state based on g_ui_data[g_current_active_user_id].med_status
         if (g_ui_data[g_current_active_user_id].med_status[2]==true) {
             lv_label_set_text(btn_med3_label, "记录");
             lv_obj_add_state(btn_med3, LV_STATE_DISABLED);
@@ -114,12 +114,12 @@ void setup_scr_screen_3(lv_ui *ui)
             lv_label_set_text(btn_med3_label, "吃药");
         }
         lv_obj_add_event_cb(btn_med3, btn_take_med_event_cb, LV_EVENT_CLICKED, NULL);
-        ui->screen_3_btn_med3 = btn_med3; // 【修复】保存指针到 guider_ui
+        ui->screen_3_btn_med3 = btn_med3; // [Fix] Save pointer to guider_ui
 
     } else if(g_ui_data[g_current_active_user_id].screen_3_update_step==false) {
         /*
-         * 状态二：未到吃药时间
-         * 仅显示文本提示
+         * State 2: Not yet medicine time
+         * Only display text prompt
          */
         ui->screen_3_label_1 = lv_label_create(ui->screen_3_cont_1);
         lv_label_set_text(ui->screen_3_label_1, "不在用药时间哦");
@@ -141,7 +141,7 @@ void setup_scr_screen_3(lv_ui *ui)
     }
     // ==========================================================
 
-    // Write codes screen_3_btn_1 (下方公共的 Back 返回按钮)
+    // Write codes screen_3_btn_1 (common Back button at bottom)
     ui->screen_3_btn_1 = lv_btn_create(ui->screen_3_cont_1);
     ui->screen_3_btn_1_label = lv_label_create(ui->screen_3_btn_1);
     lv_label_set_text(ui->screen_3_btn_1_label, "back");
@@ -150,7 +150,7 @@ void setup_scr_screen_3(lv_ui *ui)
     lv_obj_set_style_pad_all(ui->screen_3_btn_1, 0, LV_STATE_DEFAULT);
     lv_obj_set_width(ui->screen_3_btn_1_label, LV_PCT(100));
     
-    // 居中靠下放置返回按钮，避免与吃药列表遮挡
+    // Place back button centered at bottom to avoid overlap with medicine list
     lv_obj_set_pos(ui->screen_3_btn_1, 113, 350); 
     lv_obj_set_size(ui->screen_3_btn_1, 94, 45);
 

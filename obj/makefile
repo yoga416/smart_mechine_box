@@ -1,6 +1,6 @@
 ################################################################################
 # MRS Version: 1.9.1
-# ×Ô¶¯Éú³ÉµÄÎÄ¼ş¡£²»Òª±à¼­£¡
+# è‡ªåŠ¨ç”Ÿæˆçš„æ–‡ä»¶ã€‚ä¸è¦ç¼–è¾‘ï¼
 ################################################################################
 
 -include ../makefile.init
@@ -125,10 +125,10 @@ SECONDARY_SIZE += \
 SmartMedBox.siz \
 
 
-# ËùÓĞÄ¿±ê
+# æ‰€æœ‰ç›®æ ‡
 all: SmartMedBox.elf secondary-outputs
 
-# ¹¤¾ßµ÷ÓÃ
+# å·¥å…·è°ƒç”¨
 SmartMedBox.elf: $(OBJS) $(USER_OBJS)
 	@	@	riscv-none-embed-gcc -march=rv32imacxw -mabi=ilp32 -msmall-data-limit=8 -msave-restore -Os -fmessage-length=0 -fsigned-char -ffunction-sections -fdata-sections -fno-common -Wunused -Wuninitialized  -g -T "D:\Embedded_Systems_app_install\Academic_Project\Embedded_CodeSmartMedBox\SmartMedBox\Ld\Link.ld" -nostartfiles -Xlinker --gc-sections -Wl,-Map,"SmartMedBox.map" --specs=nano.specs --specs=nosys.specs -o "SmartMedBox.elf" $(OBJS) $(USER_OBJS) $(LIBS)
 	@	@
@@ -141,7 +141,7 @@ SmartMedBox.lst: SmartMedBox.elf
 SmartMedBox.siz: SmartMedBox.elf
 	@	riscv-none-embed-size --format=berkeley "SmartMedBox.elf"
 	@	@
-# ÆäËûÄ¿±ê
+# å…¶ä»–ç›®æ ‡
 clean:
 	-$(RM) $(ASM_UPPER_DEPS)$(OBJS)$(SECONDARY_FLASH)$(SECONDARY_LIST)$(SECONDARY_SIZE)$(ASM_DEPS)$(S_DEPS)$(S_UPPER_DEPS)$(C_DEPS) SmartMedBox.elf
 	-@

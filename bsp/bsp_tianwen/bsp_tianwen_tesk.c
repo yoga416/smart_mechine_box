@@ -26,6 +26,8 @@ extern SemaphoreHandle_t xSem_face_add; // 人脸识别结果信号量
 #define TIANWEN_FRAME_HEAD 0x5A
 #define TIANWEN_FRAME_TAIL 0xFF
 
+uint8_t temp_humi_state = 0;
+
 // 天问通信任务
 void tianwen_task(void *pvParameters)
 {
@@ -96,6 +98,12 @@ void tianwen_task(void *pvParameters)
                                  msg.event_id = MSG_FACE_ADD_START;
                                 xQueueSend(xAppEventQueue, &msg, 0);
                                 break;
+                            case CMD_MEASURE://（环境温湿度测量）
+                                temp_humi_state=1;
+                                printf("[Voice Cmd] Measure environment temperature & humidity\n");
+                                test_cmd = CMD_MEASURE_ENV_TEMP_HUMI;
+                                xQueueSend(xSysCmdQueue, &test_cmd, 0);
+                                break;
 
                             default:// 未知指令
                                 printf("[Warning] Unknown command received: 0x%02X\n", current_cmd);
@@ -136,7 +144,7 @@ void tianwen_task(void *pvParameters)
                   {
                        uint8_t send_buffer[10];
                         send_buffer[0] = TIANWEN_FRAME_HEAD;    // 0x5A
-                        send_buffer[1] = 0x09;     // CMD
+                        send_buffer[1] = 0x0F;     // CMD
                         send_buffer[2] = tianwen_packet.data[0];   // 心率高8位
                         send_buffer[3] = tianwen_packet.data[1];   // 心率低8位
                         send_buffer[4] = tianwen_packet.data[2];   // 血氧高8位
@@ -175,8 +183,44 @@ void tianwen_task(void *pvParameters)
                         //printf("[Tianwen Task] Sent SHT40 environment data to Tianwen module\n");
                         break;
                   }
+                  case CMD_TX_TAKE_PILL_1: {
+                        uint8_t buffer1[10];
+                        buffer1[0] = TIANWEN_FRAME_HEAD;
+                        buffer1[1] = tianwen_packet.id;
+                        buffer1[2] = tianwen_packet.data[0];
+                        buffer1[3] = TIANWEN_FRAME_TAIL;
+                        UART_SendBytes(buffer1, 4);
+                        break;
+                  }
+                  case CMD_TX_TAKE_PILL_2: {
+                        uint8_t buffer2[10];
+                        buffer2[0] = TIANWEN_FRAME_HEAD;
+                        buffer2[1] = tianwen_packet.id;
+                        buffer2[2] = tianwen_packet.data[0];
+                        buffer2[3] = TIANWEN_FRAME_TAIL;
+                        UART_SendBytes(buffer2, 4);
+                        break;
+                  }
+                  case CMD_TX_TAKE_PILL_3: {
+                        uint8_t buffer3[10];
+                        buffer3[0] = TIANWEN_FRAME_HEAD;
+                        buffer3[1] = tianwen_packet.id;
+                        buffer3[2] = tianwen_packet.data[0];
+                        buffer3[3] = TIANWEN_FRAME_TAIL;
+                        UART_SendBytes(buffer3, 4);
+                        break;
+                  }
+                  case CMD_TX_ALL_DONE: {
+                        uint8_t buffer4[10];
+                        buffer4[0] = TIANWEN_FRAME_HEAD;
+                        buffer4[1] = tianwen_packet.id;
+                        buffer4[2] = 0xAB;
+                        buffer4[3] = TIANWEN_FRAME_TAIL;
+                        UART_SendBytes(buffer4, 4);
+                        break;
+                  }
+
                   default:
-                        
                         break;
          }
       }

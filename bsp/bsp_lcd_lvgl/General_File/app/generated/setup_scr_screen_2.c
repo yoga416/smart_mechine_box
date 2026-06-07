@@ -254,7 +254,7 @@ void setup_scr_screen_2(lv_ui *ui)
     lv_obj_set_style_pad_left(ui->screen_2_label_12, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
     lv_obj_set_style_shadow_width(ui->screen_2_label_12, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
 
-    //Write codes screen_2_label_13（心率数值）
+    //Write codes screen_2_label_13 (heart rate value)
     ui->screen_2_label_13 = lv_label_create(ui->screen_2_cont_1);
     lv_label_set_text(ui->screen_2_label_13, "00.00");
     lv_label_set_long_mode(ui->screen_2_label_13, LV_LABEL_LONG_WRAP);
@@ -277,7 +277,7 @@ void setup_scr_screen_2(lv_ui *ui)
     lv_obj_set_style_pad_left(ui->screen_2_label_13, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
     lv_obj_set_style_shadow_width(ui->screen_2_label_13, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
 
-    //Write codes screen_2_label_14（血氧数值）
+    //Write codes screen_2_label_14 (blood oxygen value)
     ui->screen_2_label_14 = lv_label_create(ui->screen_2_cont_1);
     lv_label_set_text(ui->screen_2_label_14, "00.00");
     lv_label_set_long_mode(ui->screen_2_label_14, LV_LABEL_LONG_WRAP);
@@ -300,7 +300,7 @@ void setup_scr_screen_2(lv_ui *ui)
     lv_obj_set_style_pad_left(ui->screen_2_label_14, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
     lv_obj_set_style_shadow_width(ui->screen_2_label_14, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
 
-    //Write codes screen_2_label_15（体温数值）
+    //Write codes screen_2_label_15 (body temperature value)
     ui->screen_2_label_15 = lv_label_create(ui->screen_2_cont_1);
     lv_label_set_text(ui->screen_2_label_15, "00.00");
     lv_label_set_long_mode(ui->screen_2_label_15, LV_LABEL_LONG_WRAP);

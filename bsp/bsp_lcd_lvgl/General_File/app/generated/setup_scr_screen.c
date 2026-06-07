@@ -262,86 +262,86 @@ void setup_scr_screen(lv_ui *ui)
     lv_obj_set_style_shadow_width(ui->screen_label_3, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
 
     //The custom code of screen.
-    //Write codes screen_label_user (鏂板锛氬綋鍓嶇敤鎴锋樉绀烘爣绛�)
+    //Write codes screen_label_user (New: current user display label)
     ui->screen_label_user = lv_label_create(ui->screen_cont_1);
     lv_label_set_text(ui->screen_label_user, "1");
     lv_label_set_long_mode(ui->screen_label_user, LV_LABEL_LONG_WRAP);
     
-    // 銆愪綅缃潗鏍囪皟鏁淬�戞斁缃湪灞忓箷涓笂閮ㄧ┖闂插尯鍩燂紙X: 16, Y: 130锛屼綘鍙互鏍规嵁瀹為檯瑙傛劅寰皟锛�
+    // [Position coordinate adjustment] Place in the upper center area of the screen (X: 200, Y: 21). You can fine-tune based on actual visual feel
     lv_obj_set_pos(ui->screen_label_user, 200, 21);
     lv_obj_set_size(ui->screen_label_user, 100, 32);
 
-    //璁剧疆鏍峰紡锛屼娇鍏朵笌鏃ユ湡鐨勬繁钃濊壊涓婚鍧楋紙0x104775锛夊榻愶紝鏂囧瓧涓虹櫧鑹�
+    // Set style to match the dark blue theme block (0x104775), white text
     lv_obj_set_style_border_width(ui->screen_label_user, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
-    lv_obj_set_style_radius(ui->screen_label_user, 4, LV_PART_MAIN|LV_STATE_DEFAULT); // 鍔犱竴鐐瑰渾瑙�
+    lv_obj_set_style_radius(ui->screen_label_user, 4, LV_PART_MAIN|LV_STATE_DEFAULT); // Add slight rounded corners
     lv_obj_set_style_text_color(ui->screen_label_user, lv_color_hex(0xffffff), LV_PART_MAIN|LV_STATE_DEFAULT);
     
-    // screen_label_user 鍙樉绀烘暟瀛� "1/2/3"锛屼娇鐢� LVGL 鍐呯疆钂欎綋锛�0 棰濆 Flash 鍗犵敤锛�
+    // screen_label_user only displays digit "1/2/3", using LVGL built-in Montserrat font, 0 extra Flash usage
     lv_obj_set_style_text_font(ui->screen_label_user, &lv_font_montserrat_16, LV_PART_MAIN|LV_STATE_DEFAULT);
 
     lv_obj_set_style_text_opa(ui->screen_label_user, 255, LV_PART_MAIN|LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui->screen_label_user, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN|LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui->screen_label_user, 255, LV_PART_MAIN|LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui->screen_label_user, lv_color_hex(0x104775), LV_PART_MAIN|LV_STATE_DEFAULT); // 缁忓吀娣辫摑搴曡壊
+    lv_obj_set_style_bg_color(ui->screen_label_user, lv_color_hex(0x104775), LV_PART_MAIN|LV_STATE_DEFAULT); // Classic dark blue background
     lv_obj_set_style_pad_top(ui->screen_label_user, 6, LV_PART_MAIN|LV_STATE_DEFAULT);
 
 
 
-// ========== 鏍囩1锛氬ぉ姘斿浘鏍� ==========
+// ========== Label 1: weather icon ==========
 ui->screen_label_weather_icon = lv_label_create(ui->screen_cont_1);
 lv_label_set_text(ui->screen_label_weather_icon, "weather:sun");
 lv_label_set_long_mode(ui->screen_label_weather_icon, LV_LABEL_LONG_WRAP);
-lv_obj_set_pos(ui->screen_label_weather_icon, 20, 110);  // X鍧愭爣鏀逛负10
+lv_obj_set_pos(ui->screen_label_weather_icon, 20, 110);  // X coordinate changed to 20
 lv_obj_set_size(ui->screen_label_weather_icon, 320, 32);
 
-// 璁剧疆鏍峰紡锛氱櫧鑹茶儗鏅紝榛戣壊鏂囧瓧锛屾枃瀛楀乏瀵归綈
+// Set style: white background, black text, left-aligned
 lv_obj_set_style_border_width(ui->screen_label_weather_icon, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_radius(ui->screen_label_weather_icon, 4, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_color(ui->screen_label_weather_icon, lv_color_hex(0x000000), LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_font(ui->screen_label_weather_icon, &lv_font_montserrat_16, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_opa(ui->screen_label_weather_icon, 255, LV_PART_MAIN|LV_STATE_DEFAULT);
-lv_obj_set_style_text_align(ui->screen_label_weather_icon, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN|LV_STATE_DEFAULT);  // 鏀逛负宸﹀榻�
+lv_obj_set_style_text_align(ui->screen_label_weather_icon, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN|LV_STATE_DEFAULT);  // Change to left alignment
 lv_obj_set_style_bg_opa(ui->screen_label_weather_icon, 255, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_bg_color(ui->screen_label_weather_icon, lv_color_hex(0xffffff), LV_PART_MAIN|LV_STATE_DEFAULT);
-lv_obj_set_style_pad_left(ui->screen_label_weather_icon, 8, LV_PART_MAIN|LV_STATE_DEFAULT);  // 娣诲姞宸﹀唴杈硅窛锛屾枃瀛椾笉璐磋竟
+lv_obj_set_style_pad_left(ui->screen_label_weather_icon, 8, LV_PART_MAIN|LV_STATE_DEFAULT);  // Add left padding, text not flush with edge
 lv_obj_set_style_pad_top(ui->screen_label_weather_icon, 6, LV_PART_MAIN|LV_STATE_DEFAULT);
 
-// ========== 鏍囩2锛氭俯搴� ==========
+// ========== Label 2: temperature ==========
 ui->screen_label_temperature = lv_label_create(ui->screen_cont_1);
 lv_label_set_text(ui->screen_label_temperature, "temperature:25掳C");
 lv_label_set_long_mode(ui->screen_label_temperature, LV_LABEL_LONG_WRAP);
-lv_obj_set_pos(ui->screen_label_temperature, 20, 145);  // X鍧愭爣鏀逛负10锛堜笌涓婇潰鐩稿悓锛�
+lv_obj_set_pos(ui->screen_label_temperature, 20, 145);  // X coordinate changed to 20 (same as above)
 lv_obj_set_size(ui->screen_label_temperature, 320, 32);
 
-// 璁剧疆鏍峰紡锛氱櫧鑹茶儗鏅紝榛戣壊鏂囧瓧锛屾枃瀛楀乏瀵归綈
+// Set style: white background, black text, left-aligned
 lv_obj_set_style_border_width(ui->screen_label_temperature, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_radius(ui->screen_label_temperature, 4, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_color(ui->screen_label_temperature, lv_color_hex(0x000000), LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_font(ui->screen_label_temperature, &lv_font_montserrat_16, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_opa(ui->screen_label_temperature, 255, LV_PART_MAIN|LV_STATE_DEFAULT);
-lv_obj_set_style_text_align(ui->screen_label_temperature, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN|LV_STATE_DEFAULT);  // 鏀逛负宸﹀榻�
+lv_obj_set_style_text_align(ui->screen_label_temperature, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN|LV_STATE_DEFAULT);  // Change to left alignment
 lv_obj_set_style_bg_opa(ui->screen_label_temperature, 255, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_bg_color(ui->screen_label_temperature, lv_color_hex(0xffffff), LV_PART_MAIN|LV_STATE_DEFAULT);
-lv_obj_set_style_pad_left(ui->screen_label_temperature, 8, LV_PART_MAIN|LV_STATE_DEFAULT);  // 娣诲姞宸﹀唴杈硅窛
+lv_obj_set_style_pad_left(ui->screen_label_temperature, 8, LV_PART_MAIN|LV_STATE_DEFAULT);  // Add left padding
 lv_obj_set_style_pad_top(ui->screen_label_temperature, 6, LV_PART_MAIN|LV_STATE_DEFAULT);
 
-// ========== 鏍囩3锛氬煄甯� ==========
+// ========== Label 3: city ==========
 ui->screen_label_city = lv_label_create(ui->screen_cont_1);
 lv_label_set_text(ui->screen_label_city, "city:Shanghai");
 lv_label_set_long_mode(ui->screen_label_city, LV_LABEL_LONG_WRAP);
-lv_obj_set_pos(ui->screen_label_city, 20, 180);  // X鍧愭爣鏀逛负10锛堜笌涓婇潰鐩稿悓锛�
+lv_obj_set_pos(ui->screen_label_city, 20, 180);  // X coordinate changed to 20 (same as above)
 lv_obj_set_size(ui->screen_label_city, 320, 32);
 
-// 璁剧疆鏍峰紡锛氱櫧鑹茶儗鏅紝榛戣壊鏂囧瓧锛屾枃瀛楀乏瀵归綈
+// Set style: white background, black text, left-aligned
 lv_obj_set_style_border_width(ui->screen_label_city, 0, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_radius(ui->screen_label_city, 4, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_color(ui->screen_label_city, lv_color_hex(0x000000), LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_font(ui->screen_label_city, &lv_font_montserrat_16, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_text_opa(ui->screen_label_city, 255, LV_PART_MAIN|LV_STATE_DEFAULT);
-lv_obj_set_style_text_align(ui->screen_label_city, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN|LV_STATE_DEFAULT);  // 鏀逛负宸﹀榻�
+lv_obj_set_style_text_align(ui->screen_label_city, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN|LV_STATE_DEFAULT);  // Change to left alignment
 lv_obj_set_style_bg_opa(ui->screen_label_city, 255, LV_PART_MAIN|LV_STATE_DEFAULT);
 lv_obj_set_style_bg_color(ui->screen_label_city, lv_color_hex(0xffffff), LV_PART_MAIN|LV_STATE_DEFAULT);
-lv_obj_set_style_pad_left(ui->screen_label_city, 8, LV_PART_MAIN|LV_STATE_DEFAULT);  // 娣诲姞宸﹀唴杈硅窛
+lv_obj_set_style_pad_left(ui->screen_label_city, 8, LV_PART_MAIN|LV_STATE_DEFAULT);  // Add left padding
 lv_obj_set_style_pad_top(ui->screen_label_city, 6, LV_PART_MAIN|LV_STATE_DEFAULT);
    
    

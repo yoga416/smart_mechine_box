@@ -155,8 +155,9 @@ void BSP_RTC_GetDateTime(RTC_TimeTypeDef* time) {
     uint32_t current_stamp = RTC_GetCounter();
     uint32_t min_next_stamp = 0xFFFFFFFF; 
 
+    AlarmSche *schedule = g_ui_data[g_current_active_user_id].meds_schedule;
     for (int i = 0; i < MAX_SCHE; i++) {
-        uint32_t target_stamp = custom_mktime(now.year, now.month, now.day, my_meds[i].hour, my_meds[i].min, 0);
+        uint32_t target_stamp = custom_mktime(now.year, now.month, now.day, schedule[i].hour, schedule[i].min, 0);
 
         // 如果这个时间点今天已经过去了，就设为明天的这个时间
         if (target_stamp <= current_stamp) {
@@ -231,7 +232,7 @@ void Test_Key_Init(void)
 
 
 /*LED*/
-void LED_Init(void) // LED 初始化函数（测试用）
+void LED_Init(void) 
 {
     GPIO_InitTypeDef GPIO_InitStructure = {0};
 
@@ -243,12 +244,9 @@ void LED_Init(void) // LED 初始化函数（测试用）
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
 
     // 初始化 GPIOC 上的 LED (PC2, PC3, PC4)
-    GPIO_InitStructure.GPIO_Pin = LED1_PIN | LED2_PIN | LED3_PIN;
+    GPIO_InitStructure.GPIO_Pin = LED1_PIN | LED2_PIN | LED3_PIN|LED4_PIN;
     GPIO_Init(GPIOC, &GPIO_InitStructure);
 
-    // 初始化 GPIOB 上的 LED (PB2)
-    GPIO_InitStructure.GPIO_Pin = LED4_PIN;
-    GPIO_Init(GPIOB, &GPIO_InitStructure);
 
     // 初始化 GPIOE 上的 LED (PE8, PE10, PE12, PE14)
     GPIO_InitStructure.GPIO_Pin = LED5_PIN | LED6_PIN | LED7_PIN | LED8_PIN;
@@ -317,6 +315,9 @@ void Buzzer_Init(void)// 蜂鸣器初始化函数（测试用）
     GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(BUZZER_GPIO_PORT, &GPIO_InitStructure);
+
+    // 3. 默认关闭蜂鸣器 (高电平熄灭)
+    GPIO_SetBits(BUZZER_GPIO_PORT, BUZZER_PIN);
 }
 void Buzzer_Toggle(uint8_t blink) // 蜂鸣器翻转函数(blink: 闪烁周期，单位为 100ms，例如 5 就是 500ms)
 {
@@ -326,5 +327,5 @@ void Buzzer_Toggle(uint8_t blink) // 蜂鸣器翻转函数(blink: 闪烁周期�
 }
 void Buzzer_STATE(uint8_t state) // 蜂鸣器开启函数(state: 0 关闭，1 打开)
 {
-    GPIO_WriteBit(BUZZER_GPIO_PORT, BUZZER_PIN, state ? Bit_SET : Bit_RESET);
+    GPIO_WriteBit(BUZZER_GPIO_PORT, BUZZER_PIN, state ? Bit_RESET : Bit_SET); // 低电平响
 }

@@ -15,10 +15,10 @@
 #include "sht40.h"
 #include <string.h>
 #include "bsp_tianwen_reg.h"
-
+extern uint8_t temp_humi_state;
 static th_handler_input_interface_t sht40_config;
 static bsp_sht40_driver_t g_sht40_driver;
-extern uint8_t g_current_active_user_id; // 当前活跃用户ID
+extern uint8_t g_current_active_user_id; // 褰撳墠娲昏穬鐢ㄦ埛ID
 static void OS_Delay_Ms_Wrapper(uint32_t const ms)
 {
    
@@ -28,7 +28,7 @@ static void OS_Delay_Ms_Wrapper(uint32_t const ms)
 
 static SHT40_HANDLER_Status_t queue_create_op(uint32_t const item_num, uint32_t const item_size, void **const queue_handle)
 {
-    /* xQueueCreate 返回队列句柄，将其强制转换为 void* 赋给底层 */
+    /* xQueueCreate 杩斿洖闃熷垪鍙ユ焺锛屽皢鍏跺己鍒惰浆鎹负 void* 璧嬬粰搴曞眰 */
     *queue_handle = (void *)xQueueCreate(item_num, item_size);
     
     if (*queue_handle != NULL) {
@@ -38,7 +38,7 @@ static SHT40_HANDLER_Status_t queue_create_op(uint32_t const item_num, uint32_t 
 }
 
 /**
- * @brief OS 队列接收(出队)包装
+ * @brief OS 闃熷垪鎺ユ敹(鍑洪槦)鍖呰
  */
 static SHT40_HANDLER_Status_t queue_get_op(void *const queue_handle, void *const item, uint32_t const timeout_ms)
 {
@@ -59,7 +59,7 @@ static SHT40_HANDLER_Status_t queue_put_op(void *const queue_handle, void const 
 {
     TickType_t wait_ticks = pdMS_TO_TICKS(timeout_ms);
 
-    /* 发送数据到队列后方 */
+    /* 鍙戦�佹暟鎹埌闃熷垪鍚庢柟 */
     if (xQueueSend((QueueHandle_t)queue_handle, item, wait_ticks) == pdTRUE) {
         return SHT40_HANDLER_OK;
     }
@@ -67,7 +67,7 @@ static SHT40_HANDLER_Status_t queue_put_op(void *const queue_handle, void const 
 }
 
 /* ========================================================================= */
-/* ======================== 暴露的全局接口实例 ============================= */
+/* ======================== 鏆撮湶鐨勫叏灞�鎺ュ彛瀹炰緥 ============================= */
 /* ========================================================================= */
 
 th_handler_os_interface_t g_sht40_freertos_if = {
@@ -120,7 +120,7 @@ static uint8_t IIC_R_SDA(void) {
     return level;
 }
 
-/* --- 核心修复：增加等待 ACK 超时机制，防止死循环 --- */
+/* --- 鏍稿績淇锛氬鍔犵瓑寰� ACK 瓒呮椂鏈哄埗锛岄槻姝㈡寰幆 --- */
 SHT40_Status_t SHT40_SoftI2C_waitAck(void *context)
 {
     uint32_t timeout = 2000; 
@@ -147,18 +147,18 @@ SHT40_Status_t SHT40_SoftI2C_Init(void *context)
 {
     GPIO_InitTypeDef GPIO_InitStructure={0};
 
-    // 使能实际用到的GPIOA和GPIOC时钟
+    // Enable RCC clock for GPIOA and GPIOC
     RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA | RCC_APB2Periph_GPIOC, ENABLE);
 
-    // SCL初始化
+    // SCL initialization
     GPIO_InitStructure.GPIO_Pin = SHT40_SOFT_I2C_SCL_PIN;
-    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_OD; // 推荐开漏输出
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_OD; // Recommended open-drain output
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(SHT40_SOFT_I2C_SCL_PORT, &GPIO_InitStructure);
 
-    // SDA初始化
+    // SDA initialization
     GPIO_InitStructure.GPIO_Pin = SHT40_SOFT_I2C_SDA_PIN;
-    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_OD; // 推荐开漏输出
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_OD; // Recommended open-drain output
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(SHT40_SOFT_I2C_SDA_PORT, &GPIO_InitStructure);
 
@@ -214,7 +214,7 @@ SHT40_Status_t SHT40_SoftI2C_ReadByte(void *context, uint8_t *data)
 
 void pf_empty_critical(void) { __NOP(); }
 
-//回调函数实现
+// Callback function implementation
  void on_SHT40_DATA_ready(float * temp ,float *humi)
 {
     int32_t temp_x100 = 0;
@@ -225,50 +225,60 @@ void pf_empty_critical(void) { __NOP(); }
         temp_x100 = (int32_t)(*temp * 100.0f);
         hum_x100 = (int32_t)(*humi * 100.0f);
         
-       // APP_LOG("[SHT40 Callback] Data ready callback triggered.\n");
-       // APP_LOG("[SHT40 Callback] temp=%ld, hum=%ld\n", (long)temp_x100, (long)hum_x100);
-        
-        // 发送到天问通信队列
-Tianwen_Packet_t tianwen_packet;
-tianwen_packet.id = SENSOR_ID_TEMPERATURE_HUMIDITY;
-tianwen_packet.data_len = 4; // 我们只需要 4 个有效字节[cite: 1]
+        // Send to Tianwen queue (voice broadcast)
+        Tianwen_Packet_t tianwen_packet_sht;
+        tianwen_packet_sht.id = SENSOR_ID_TEMPERATURE_HUMIDITY;
+        tianwen_packet_sht.data_len = 4;
+        tianwen_packet_sht.data[0] = (uint8_t)(temp_x100/100);   // Temperature integer part
+        tianwen_packet_sht.data[1] = (uint8_t)(temp_x100 % 100); // Temperature decimal part
+        tianwen_packet_sht.data[2] = (uint8_t)(hum_x100/100);    // Humidity integer part
+        tianwen_packet_sht.data[3] = (uint8_t)(hum_x100 % 100);  // Humidity decimal part
+        if(temp_humi_state==1){
+            temp_humi_state=0;
+       if (xQueueSend(sendtianwenQueue, &tianwen_packet_sht, pdMS_TO_TICKS(100)) != pdTRUE) {
+           printf("[ERROR] Failed to send SHT40 data to Tianwen queue!\n");
+       }
+        }
+        // Send to LCD queue
+        Tianwen_Packet_t tianwen_packet;
+        tianwen_packet.id = SENSOR_ID_TEMPERATURE_HUMIDITY;
+        tianwen_packet.data_len = 4;
 
-// 手动拆分温度 (16位有效数据) 放入 data[0] 和 data[1]
-tianwen_packet.data[0] = (uint8_t)(temp_x100 >> 8);   // 温度高8位
-tianwen_packet.data[1] = (uint8_t)(temp_x100 & 0xFF); // 温度低8位[cite: 2]
+        // Manually split temperature (16-bit valid data) into data[0] and data[1]
+        tianwen_packet.data[0] = (uint8_t)(temp_x100 >> 8);   // Temperature high 8 bits
+        tianwen_packet.data[1] = (uint8_t)(temp_x100 & 0xFF); // Temperature low 8 bits
 
-// 手动拆分湿度 (16位有效数据) 放入 data[2] 和 data[3]
-tianwen_packet.data[2] = (uint8_t)(hum_x100 >> 8);    // 湿度高8位[cite: 2]
-tianwen_packet.data[3] = (uint8_t)(hum_x100 & 0xFF);  // 湿度低8位[cite: 2]
+        // Manually split humidity (16-bit valid data) into data[2] and data[3]
+        tianwen_packet.data[2] = (uint8_t)(hum_x100 >> 8);    // Humidity high 8 bits
+        tianwen_packet.data[3] = (uint8_t)(hum_x100 & 0xFF);  // Humidity low 8 bits
 
-//发送到 LCD 显示队列 (保持兼容性)
-if (xQueueSend(sensor_data_lcd_queue, &tianwen_packet, pdMS_TO_TICKS(100)) != pdTRUE) {
-    printf("[ERROR] Failed to send data to sensor_data_lcd_queue!\n");
-}
-// 同时也压入 RingBuffer 供 USART 任务异步发送 (保持兼性)
+        // Send to LCD display queue (maintain compatibility)
+        if (xQueueSend(sensor_data_lcd_queue, &tianwen_packet, pdMS_TO_TICKS(100)) != pdTRUE) {
+        printf("[ERROR] Failed to send data to sensor_data_lcd_queue!\n");
+        }
 
-        //发送到环形缓冲区（esp8266 USART 任务消费）
+        // Send to ring buffer (consumed by esp8266 USART task)
         Packet_t packet_sht;
         packet_sht.sensor_id = SENSOR_ID_TEMPERATURE_HUMIDITY;
-        packet_sht.user_id = g_current_active_user_id+1; // 当前活跃用户ID
+        packet_sht.user_id = g_current_active_user_id+1; // Current active user ID
         packet_sht.data_len = sizeof(int32_t) * 2;
         memcpy(packet_sht.payload, &temp_x100, sizeof(int32_t));
         memcpy(packet_sht.payload + sizeof(int32_t), &hum_x100, sizeof(int32_t));   
 
-        /* 压入环形缓冲区交给 USART 任务发送 */
+        /* Push to ring buffer for USART task to send */
         if(RingBuffer_push(&g_ring_buffer, &packet_sht) != 0xAF) {
             printf("[ERROR] SHT40 RingBuffer FULL, data lost!\n");
         } 
-    }
-    else
-    {
+        }
+        else
+        {
         printf("[ERROR] SHT40 Callback] Data pointer is NULL, read failed.\n");
-    }
-}
+        }
+        }
 
-//函数实现和绑定
-SHT40_Status_t SHT40_Port_InitDriver(bsp_sht40_driver_t *driver)
-{
+        // Function implementation and binding
+        SHT40_Status_t SHT40_Port_InitDriver(bsp_sht40_driver_t *driver)
+        {
     static iic_driver_interface_t sht40_iic = {0};
     static timebase_interface_t sht40_timebase = {0};
     static os_timebase_interface_t sht40_os_timebase = {0};
@@ -294,7 +304,7 @@ SHT40_Status_t SHT40_Port_InitDriver(bsp_sht40_driver_t *driver)
 
     return SHT40_inst(driver, &sht40_iic, &sht40_os_timebase, &sht40_timebase);
 }
-//将 Handler 输入接口与底层驱动和 OS 接口绑定，供 Handler 内部调用
+// Bind Handler input interface with lower-level driver and OS interfaces for internal Handler use
  SHT40_HANDLER_Status_t SHT40_Port_BindHandlerInput(th_handler_input_interface_t *input, bsp_sht40_driver_t *driver)
 {
     if (input == NULL || driver == NULL) {
@@ -314,7 +324,7 @@ SHT40_Status_t SHT40_Port_InitDriver(bsp_sht40_driver_t *driver)
 }
 
 
-/////////////////////////sht40_handler_start配置函数////////////////////////
+/////////////////////////sht40_handler_start閰嶇疆鍑芥暟////////////////////////
 
 
 

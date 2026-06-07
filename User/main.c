@@ -26,16 +26,16 @@
 /* watchdog task handle (defined in app_task.c) */
 extern TaskHandle_t watchdogTask_Handler;
 extern TaskHandle_t tianwenTask_Handler;
-extern TaskHandle_t lcdTask_Handler; // 如果有 LCD 任务的话
+extern TaskHandle_t lcdTask_Handler; // LCD task handle
 // Include the header for the MAX30102 sensor
 
-/* 任务函数声明 */
+/* External task functions */
 extern void bsp_sensor_task(void *pvParameters);
 extern void usart_task(void *pvParameters);
 extern void app_task(void *pvParameters);
 extern void tianwen_task(void *pvParameters);
-extern void lcd_task(void *pvParameters); // 如果有 LCD 任务的话
-extern void sensor_lcd_task(void *pvParameters); // 传感器数据 LCD 显示任务
+extern void lcd_task(void *pvParameters); // LCD task
+extern void sensor_lcd_task(void *pvParameters); // Sensor data LCD display task
 
 #include "information.h"
 
@@ -52,13 +52,13 @@ int main(void)
     SystemCoreClockUpdate();
     Delay_Init();
     USART_Printf_Init(115200);
-    Test_Key_Init(); // 初始化测试按键
+    Test_Key_Init(); // Initialize test key
 
-     /* 创建互斥锁和队列 */
+     /* Create backtrace object */
     // cm_backtrace_init("CmBackTrace", HARDWARE_VERSION, SOFTWARE_VERSION);
     printf("\r\n==================start======================\r\n");
 
-    /* 创建看门狗事件组 */
+    /* Create watchdog event group */
     xWatchdogEventGroup = xEventGroupCreate();
     if (xWatchdogEventGroup == NULL) {
         printf("[Error] Create watchdog event group failed\n");
@@ -68,10 +68,10 @@ int main(void)
     uint8_t ret = 0;
     ret = g_peripheral_init();
     if (ret != SYSTEM_INIT_OK) {
-        while (1) {} // 初始化失败，停在这里
+        while (1) {} // Init failed, halt
     }
 
-    // 创建任务并启动调度器
+    // Create app task
     if (xTaskCreate((TaskFunction_t )app_task,
                         (const char*    )"app_task",
                         (uint16_t       )APP_TASK_STK_SIZE,
@@ -82,7 +82,7 @@ int main(void)
         printf("[Error] Create app_task failed\n");
         while (1) {}
     }
-    //传感器任务
+    // Create sensor task
     if (xTaskCreate((TaskFunction_t )bsp_sensor_task,
                         (const char*    )"bsp_sensor_task",
                         (uint16_t       )SENSOR_TASK_STK_SIZE,
@@ -93,7 +93,7 @@ int main(void)
         printf("[Error] Create bsp_sensor_task failed\n");
         while (1) {}
     }
-    // USART 任务（处理与 ESP8266的通信）
+    // USART task (handle ESP8266 communication)
     if (xTaskCreate((TaskFunction_t )usart_task,
                         (const char*    )"usart_task",
                         (uint16_t       )USART_TASK_STK_SIZE,
@@ -104,7 +104,7 @@ int main(void)
         printf("[Error] Create usart_task failed\n");
         while (1) {}
     }
-    //创建天问通信任务
+    // Create Tianwen voice task
     if (xTaskCreate((TaskFunction_t )tianwen_task,
                         (const char*    )"tianwen_task",
                         (uint16_t       )TIANWEN_TASK_STK_SIZE,
@@ -115,18 +115,18 @@ int main(void)
         printf("[Error] Create tianwen_task failed\n");
         while (1) {}
     }
-    /* 创建周期喂狗任务（优先级最低，确保所有任务都执行过一遍后它才得到执行） */
+    /* Create watchdog task at lowest priority to ensure other tasks execute first */
     if (xTaskCreate((TaskFunction_t )watchdog_task,
                         (const char*    )"watchdog_task",
                         (uint16_t       )WATCHDOG_TASK_STK_SIZE,
                         (void*          )NULL,
-                        (UBaseType_t    )0,   /* 优先级 0 = 空闲级，最低 */
+                        (UBaseType_t    )0,   /* Priority 0 = lowest priority */
                         (TaskHandle_t*  )&watchdogTask_Handler) != pdPASS)
     {
         printf("[Error] Create watchdog_task failed\n");
         while (1) {}
     }
-    //创建ui任务
+    // Create UI task
     if(xTaskCreate((TaskFunction_t )lcd_task,
                         (const char*    )"lcd_task",
                         (uint16_t       )LCD_TASK_STK_SIZE,
@@ -138,7 +138,7 @@ int main(void)
         while (1) {}
     }
 
-    //创建传感器lcd显示任务
+    // Create sensor LCD display task
     if(xTaskCreate((TaskFunction_t )sensor_lcd_task,
                         (const char*    )"sensor_lcd_task",
                         (uint16_t       )SENSOR_TASK_STK_SIZE,
@@ -152,7 +152,7 @@ int main(void)
 
     printf("[DEBUG] All tasks created, starting scheduler...\r\n");
     vTaskStartScheduler();
-    /* 如果程序运行到这里，说明内存绝对爆了，调度器没起来 */
+    
     printf("[FATAL] Scheduler failed! Remaining Heap: %d bytes\r\n", xPortGetFreeHeapSize());
     while (1)
     {

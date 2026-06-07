@@ -411,31 +411,28 @@ void on_hr_spo2_calculated(int32_t hr, int8_t hr_valid, float spo2, int8_t spo2_
 
     if (is_data_valid) 
     {
-        s_hr_retry_count = 0; 
-
-        // 屏蔽掉滑动滤波的过程，直接打印算法输出的原始（未经二次平滑）结果
-        APP_LOG(" Heart Rate: %ld bpm\r\n", hr);
-        
+        s_hr_retry_count = 0; // 有效数据到来，重置重试计数器
+        APP_LOG(" Heart Rate: %ld bpm\r\n", hr);// 心率直接打印整数部分即可
         uint32_t spo2_raw_int = (uint32_t)(spo2 * 10.0f + 0.5f); 
         APP_LOG(" SpO2: %lu.%lu%%\r\n", spo2_raw_int / 10, spo2_raw_int % 10);
-
-        // 5. 适配新的变长协议进行打包（使用原始的 hr 和 spo2）
+        // 5. 适配新的变长协议进行打包（整数部分+小数部分，匹配天问模块接收格式）
         uint32_t hr_X100   = (uint32_t)(hr * 100);
         uint32_t spo2_X100 = (uint32_t)(spo2 * 100);
 
-        //发送给天问适配新的变长协议进行打包
+        // 发送给lcd/天问：拆分整数部分和小数部分（天问模块接收格式：整数在前，小数在后）
         Tianwen_Packet_t tianwen_packet;
         memset(&tianwen_packet, 0x00, sizeof(Tianwen_Packet_t));
         tianwen_packet.id = SENSOR_ID_HEART_RATE_SPO2;
-        tianwen_packet.data_len = 4; // 心率(2字节) + 血氧(2字节) = 4字节
-        // 手动指定大端序发送（高位在前）
-        tianwen_packet.data[0] = (uint8_t)(hr_X100 >> 8);   // 心率高字节
-        tianwen_packet.data[1] = (uint8_t)(hr_X100 & 0xFF); // 心率低字节
-        tianwen_packet.data[2] = (uint8_t)(spo2_X100 >> 8); // 血氧高字节
-        tianwen_packet.data[3] = (uint8_t)(spo2_X100 & 0xFF);// 血氧低字节
+        tianwen_packet.data_len = 4; // 心率(整数+小数) + 血氧(整数+小数) = 4字节
+        tianwen_packet.data[0] = (uint8_t)(hr_X100 / 100);   // 心率整数部分
+        tianwen_packet.data[1] = (uint8_t)(hr_X100 % 100);   // 心率小数部分
+        tianwen_packet.data[2] = (uint8_t)(spo2_X100 / 100); // 血氧整数部分
+        tianwen_packet.data[3] = (uint8_t)(spo2_X100 % 100); // 血氧小数部分
+
+        // 发送到天问通信队列（供 tianwen_task 通过 UART 发送到天问模块）
         if (xQueueSend(sendtianwenQueue, &tianwen_packet, 0) != pdPASS) {
             printf("[MAX30102 Callback] Failed to send data to Tianwen Queue!\r\n");
-        } 
+        }
         // 同时发送到 LCD 显示队列 (保持兼容性)
         if (xQueueSend(sensor_data_lcd_queue, &tianwen_packet, 0) != pdPASS) {
             printf("[MAX30102 Callback] Failed to send data to LCD Queue!\r\n");

@@ -14,7 +14,7 @@ typedef bool boolean;
 #define false 0
 #endif
 
-#define FS 100				// 100Hz 閲囨牱鐜�
+#define FS 100				// 100Hz sampling rate
 #define MAX30102_TARGET_SAMPLES MAX30102_DATA_NUM
 #define BUFFER_SIZE (MAX30102_TARGET_SAMPLES)
 #define MA4_SIZE 4

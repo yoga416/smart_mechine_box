@@ -1,74 +1,74 @@
 /**
  * @file lv_port_disp.c
- * @brief LVGL ÏÔÊ¾¶Ë¿ÚÒÆÖ²ÎÄ¼ş - ½« LVGL »æÍ¼½Ó¿ÚÊÊÅäµ½ LCD Ó²¼ş
+ * @brief LVGL display port adaptation file - Connect LVGL drawing interface to LCD hardware
  */
 
-/* ½«´ËÎÄ¼ş¸´ÖÆÎª "lv_port_disp.c" ²¢½«´ËÖµÉèÎª "1" ÒÔÊ¹ÄÜÄÚÈİ */
+/* Set this file name as "lv_port_disp.c" and define as "1" to enable */
 #if 1
 
 /*********************
- *      Í·ÎÄ¼ş°üº¬
+ *      Header files
  *********************/
 #include "lv_port_disp.h"
 #include <stdbool.h>
-#include "lcd.h"      // LCD ÏÔÊ¾ÆÁÇı¶¯£¨´°¿ÚÉèÖÃ¡¢CS/RS ¿ØÖÆ£©
-#include "spi.h"      // SPI Í¨ĞÅÇı¶¯£¨Êı¾İ´«Êä£©
-#include "lvgl.h"     // LVGL Í¼ĞÎ¿âÖ÷Í·ÎÄ¼ş
+#include "lcd.h"      // LCD display driver initialization, CS/RS control
+#include "spi.h"      // SPI communication interface (data transfer)
+#include "lvgl.h"     // LVGL graphics library header
 
 /*********************
- *      ºê¶¨Òå
+ *      Macro definitions
  *********************/
-#define MY_DISP_HOR_RES    320   /* ÏÔÊ¾ÆÁË®Æ½·Ö±æÂÊ£¨¿í¶È£©£º320 ÏñËØ */
-#define MY_DISP_VER_RES    480   /* ÏÔÊ¾ÆÁ´¹Ö±·Ö±æÂÊ£¨¸ß¶È£©£º480 ÏñËØ */
+#define MY_DISP_HOR_RES    320   /* Display horizontal resolution (width), 320 pixels */
+#define MY_DISP_VER_RES    480   /* Display vertical resolution (height), 480 pixels */
 
 /**********************
- *      ÀàĞÍ¶¨Òå
+ *      Type definitions
  **********************/
 
 /**********************
- *    ¾²Ì¬º¯ÊıÉùÃ÷
+ *    Static function declarations
  **********************/
-static void disp_init(void);                                    /* ÏÔÊ¾ÆÁ³õÊ¼»¯ */
-static void disp_flush(lv_disp_drv_t * disp_drv, const lv_area_t * area, lv_color_t * color_p);  /* Ë¢ĞÂ»Øµ÷º¯Êı */
+static void disp_init(void);                                    /* Display initialization */
+static void disp_flush(lv_disp_drv_t * disp_drv, const lv_area_t * area, lv_color_t * color_p);  /* Flush callback */
 
 /**********************
- *    ¾²Ì¬±äÁ¿
+ *    Static variables
  **********************/
-volatile bool disp_flush_enabled = true;   /* Ë¢ĞÂÊ¹ÄÜ±êÖ¾£ºtrue=ÔÊĞíË¢ĞÂ£¬false=½ûÖ¹Ë¢ĞÂ */
+volatile bool disp_flush_enabled = true;   /* Flush enable flag: true=allow flush, false=disable flush */
 
 /**********************
- *    È«¾Öº¯Êı
+ *    Global functions
  **********************/
 
 /**
- * @brief LVGL ÏÔÊ¾¶Ë¿Ú³õÊ¼»¯
- * @note  ×¢²áÏÔÊ¾Çı¶¯µ½ LVGL£¬ÉèÖÃÏÔÊ¾·Ö±æÂÊºÍË¢ĞÂ»Øµ÷º¯Êı
+ * @brief LVGL display port initialization
+ * @note  Initialize display hardware, register display resolution and flush callback with LVGL
  */
 void lv_port_disp_init(void)
 {
-    /* 1. ³õÊ¼»¯ÏÔÊ¾ÆÁÓ²¼ş */
+    /* 1. Initialize display hardware */
     disp_init();
 
-    /* 2. ³õÊ¼»¯ÏÔÊ¾»æÍ¼»º³åÇø */
-    static lv_disp_draw_buf_t draw_buf_dsc;                    /* »æÍ¼»º³åÇøÃèÊö·û */
-    static lv_color_t buf_1[MY_DISP_HOR_RES * 2];              /* »º³åÇø1£º´óĞ¡Îª 320 ¡Á 2 ÏñËØ */
-    lv_disp_draw_buf_init(&draw_buf_dsc, buf_1, NULL, MY_DISP_HOR_RES * 2);  /* Ë«»º³åÇøÄ£Ê½£¨µ¥»º³åÇøÊ±µÚ¶ş¸ö²ÎÊıÎª NULL£© */
+    /* 2. Initialize display draw buffer */
+    static lv_disp_draw_buf_t draw_buf_dsc;
+    static lv_color_t buf_1[MY_DISP_HOR_RES * 8];               /* 8 lines (~5KB) â€” was *2 */
+    lv_disp_draw_buf_init(&draw_buf_dsc, buf_1, NULL, MY_DISP_HOR_RES * 8);
 
-    /* 3. ³õÊ¼»¯ÏÔÊ¾Çı¶¯²¢×¢²áµ½ LVGL */
+    /* 3. Initialize display driver and register to LVGL */
     static lv_disp_drv_t disp_drv;
-    lv_disp_drv_init(&disp_drv);                               /* ³õÊ¼»¯ÏÔÊ¾Çı¶¯½á¹¹Ìå */
+    lv_disp_drv_init(&disp_drv);                               /* Initialize display driver structure */
 
-    disp_drv.hor_res = MY_DISP_HOR_RES;                        /* ÉèÖÃË®Æ½·Ö±æÂÊ */
-    disp_drv.ver_res = MY_DISP_VER_RES;                        /* ÉèÖÃ´¹Ö±·Ö±æÂÊ */
-    disp_drv.flush_cb = disp_flush;                            /* °ó¶¨Ë¢ĞÂ»Øµ÷º¯Êı */
-    disp_drv.draw_buf = &draw_buf_dsc;                         /* °ó¶¨»æÍ¼»º³åÇø */
+    disp_drv.hor_res = MY_DISP_HOR_RES;                        /* Set horizontal resolution */
+    disp_drv.ver_res = MY_DISP_VER_RES;                        /* Set vertical resolution */
+    disp_drv.flush_cb = disp_flush;                            /* Set flush callback */
+    disp_drv.draw_buf = &draw_buf_dsc;                         /* Bind draw buffer */
 
-    lv_disp_drv_register(&disp_drv);                           /* ×¢²áÇı¶¯µ½ LVGL */
+    lv_disp_drv_register(&disp_drv);                           /* Register driver to LVGL */
 }
 
 /**
- * @brief Ê¹ÄÜÆÁÄ»Ë¢ĞÂ£¨ÔÊĞí LVGL Ë¢ĞÂÏÔÊ¾£©
- * @note  µ÷ÓÃ´Ëº¯Êıºó£¬disp_flush() ½«Õı³£Ö´ĞĞ LCD ¸üĞÂ²Ù×÷
+ * @brief Enable screen refresh, allow LVGL to flush display
+ * @note  After calling this function, disp_flush() will execute LCD update operations
  */
 void disp_enable_update(void)
 {
@@ -76,8 +76,8 @@ void disp_enable_update(void)
 }
 
 /**
- * @brief ½ûÖ¹ÆÁÄ»Ë¢ĞÂ£¨LVGL µ÷ÓÃ disp_flush Ê±Ìø¹ıÊµ¼ÊË¢ĞÂ£©
- * @note  ÓÃÓÚĞèÒªÔİÊ±¶³½á»­ÃæÏÔÊ¾µÄ³¡¾°
+ * @brief Disable screen refresh, LVGL calls disp_flush without actual refresh
+ * @note  Suitable for scenarios that need to temporarily stop display
  */
 void disp_disable_update(void)
 {
@@ -85,64 +85,64 @@ void disp_disable_update(void)
 }
 
 /**********************
- *    ¾²Ì¬º¯ÊıÊµÏÖ
+ *    Static function implementation
  **********************/
 
 /**
- * @brief ÏÔÊ¾ÆÁ³õÊ¼»¯
- * @note  LCD ÒÑÔÚ main.c ÖĞÍê³É³õÊ¼»¯£¬´Ë´¦Áô¿Õ¼´¿É
+ * @brief Display initialization
+ * @note  LCD initialization is done in main.c, this is just a placeholder
  */
 static void disp_init(void)
 {
-    /* LCD ÒÑÔÚ main.c ÖĞÍ¨¹ı LCD_Init() Íê³É³õÊ¼»¯£¬´Ë´¦ÎŞĞè¶îÍâ²Ù×÷ */
+    /* LCD initialization completed in main.c via LCD_Init(), no action needed here */
 }
 
 /**
- * @brief LVGL Ë¢ĞÂ»Øµ÷º¯Êı
- * @param disp_drv  LVGL ÏÔÊ¾Çı¶¯½á¹¹ÌåÖ¸Õë
- * @param area      ĞèÒªË¢ĞÂµÄÇøÓò×ø±ê£¨×óÉÏ½Ç x1,y1 µ½ÓÒÏÂ½Ç x2,y2£©
- * @param color_p   ´ıË¢ĞÂÇøÓòµÄÏñËØÑÕÉ«Êı¾İÖ¸Õë£¨RGB565 ¸ñÊ½£©
- * @note  ´Ëº¯Êı½« LVGL »æÖÆµÄÑÕÉ«Êı¾İÍ¨¹ı SPI ½Ó¿Ú·¢ËÍµ½ LCD ÆÁÄ»
+ * @brief LVGL flush callback
+ * @param disp_drv  LVGL display driver structure pointer
+ * @param area      Area coordinates to refresh (top-left x1,y1 to bottom-right x2,y2)
+ * @param color_p   Pointer to the color buffer to flush (RGB565 format)
+ * @note  This function sends the color buffer drawn by LVGL to the LCD screen via SPI
  */
 static void disp_flush(lv_disp_drv_t * disp_drv, const lv_area_t * area, lv_color_t * color_p)
 {
-    /* Èç¹ûË¢ĞÂ±»½ûÖ¹£¬ÔòÖ±½ÓÍ¨Öª LVGL Ë¢ĞÂÍê³É²¢·µ»Ø */
+    /* If flush is disabled, directly notify LVGL that flush is done and return */
     if(!disp_flush_enabled) {
         lv_disp_flush_ready(disp_drv);
         return;
     }
 
-    int32_t x, y;                              /* Ñ­»·±äÁ¿£ºx ×ø±ê£¬y ×ø±ê */
-    uint16_t *color_16 = (uint16_t *)color_p;  /* ½«ÑÕÉ«Êı¾İ×ª»»Îª 16 Î» RGB565 ¸ñÊ½Ö¸Õë */
+    int32_t x, y;                              /* Loop variables: x coordinate, y coordinate */
+    uint16_t *color_16 = (uint16_t *)color_p;  /* Cast color buffer pointer to 16-bit RGB565 format */
 
-    /* ÉèÖÃ LCD µÄÏÔÊ¾´°¿ÚÎªĞèÒªË¢ĞÂµÄÇøÓò */
+    /* Set LCD window to the area that needs refreshing */
     LCD_SetWindows(area->x1, area->y1, area->x2, area->y2);
 
-    /* À­µÍÆ¬Ñ¡ĞÅºÅ£¨CS£©£¬Ñ¡ÖĞ LCD ½øĞĞÊı¾İ´«Êä */
+    /* Assert chip select (CS) to select LCD for data transfer */
     LCD_CS_CLR;
-    /* À­¸ß¼Ä´æÆ÷Ñ¡ÔñĞÅºÅ£¨RS£©£¬±íÊ¾½ÓÏÂÀ´·¢ËÍµÄÊÇÊı¾İ£¨¶ø·ÇÃüÁî£© */
+    /* Set register select (RS) high to indicate data (not command) is being sent */
     LCD_RS_SET;
 
-    /* ±éÀúË¢ĞÂÇøÓòÄÚµÄËùÓĞÏñËØ */
-    for(y = area->y1; y <= area->y2; y++) {           /* °´ĞĞ±éÀú */
-        for(x = area->x1; x <= area->x2; x++) {       /* °´ÁĞ±éÀú */
-            /* ·¢ËÍÏñËØÊı¾İµÄ¸ß 8 Î»£¨RGB565 ¸ñÊ½£ºR[4:0] + G[5:3]£© */
+    /* Iterate through all pixels in the refresh area */
+    for(y = area->y1; y <= area->y2; y++) {           /* Row loop */
+        for(x = area->x1; x <= area->x2; x++) {       /* Column loop */
+            /* Send high 8 bits of color data (RGB565: R[4:0] + G[5:3]) */
             SPI_WriteByte(SPI1, (*color_16) >> 8);
-            /* ·¢ËÍÏñËØÊı¾İµÄµÍ 8 Î»£¨G[2:0] + B[4:0]£© */
+            /* Send low 8 bits of color data (RGB565: G[2:0] + B[4:0]) */
             SPI_WriteByte(SPI1, (*color_16) & 0xFF);
-            color_16++;                               /* Ö¸ÏòÏÂÒ»¸öÏñËØÑÕÉ«Êı¾İ */
+            color_16++;                               /* Point to next pixel color */
         }
     }
 
-    /* À­¸ßÆ¬Ñ¡ĞÅºÅ£¨CS£©£¬½áÊøÊı¾İ´«Êä */
+    /* De-assert chip select (CS) to end data transfer */
     LCD_CS_SET;
 
-    /* Í¨Öª LVGL Ë¢ĞÂ²Ù×÷ÒÑÍê³É£¬¿ÉÒÔ¼ÌĞø»æÖÆÏÂÒ»Ö¡ */
+    /* Notify LVGL that flush is complete, can proceed to render next frame */
     lv_disp_flush_ready(disp_drv);
 }
 
-#else /* Ê¹ÄÜ´ËÎÄ¼ş£º½«ÉÏ·½µÄ #if 1 ¸ÄÎª #if 0 ¿É½ûÓÃ´ËÒÆÖ²²ã */
+#else /* To disable this file, change #if 1 above to #if 0 */
 
-/* Õâ¸öĞéÄâµÄ typedef ½öÓÃÓÚÏû³ı -Wpedantic ¾¯¸æ */
+/* Empty typedef to avoid -Wpedantic warning */
 typedef int keep_pedantic_happy;
 #endif

@@ -139,6 +139,8 @@ static void screen_1_event_handler (lv_event_t *e)
     switch (code) {
     case LV_EVENT_CLICKED:
     {
+        // 防止子控件事件冒泡：只有直接点击 screen_1 本身才返回主屏幕
+        if (lv_event_get_target(e) != lv_event_get_current_target(e)) break;
         /* 强制标记所有 UI 需刷新 */
         g_ui_data[g_current_active_user_id].update_flags |= UI_FLAG_ALL_UI;
         clear_all_old_pointers();
@@ -168,7 +170,7 @@ static void screen_1_btn_1_event_handler (lv_event_t *e)
 
 static void screen_1_btn_2_event_handler (lv_event_t *e)
 {
-    Tianwen_Packet_t tw_pkt;
+    Tianwen_Packet_t tw_pkt={0};
     lv_event_code_t code = lv_event_get_code(e);
     switch (code) {
     case LV_EVENT_CLICKED:
@@ -180,7 +182,7 @@ static void screen_1_btn_2_event_handler (lv_event_t *e)
         if(g_ui_data[g_current_active_user_id].screen_3_update_step==false)
         {
              /*发送数据帧给天问模块*/
-             APP_LOG("[UI] Sending command to Tianwen: Time to eat\n");
+             APP_LOG("[UI] Sending command to Tianwen: NOT Time to eat\n");
             tw_pkt.id = CMD_TX_NOT_TIME_TO_EAT; // 确保在头文件中定义了这个宏
             xQueueSend(sendtianwenQueue, &tw_pkt, 0); 
         }
@@ -200,6 +202,18 @@ static void screen_1_btn_3_event_handler (lv_event_t *e)
         g_ui_data[g_current_active_user_id].update_flags |= UI_FLAG_ALL_UI;
         clear_all_old_pointers();
         ui_load_scr_animation(&guider_ui, &guider_ui.screen_4, guider_ui.screen_4_del, &guider_ui.screen_1_del, setup_scr_screen_4, LV_SCR_LOAD_ANIM_NONE, 200, 200, true, true);
+
+        // 立即填充时间标签，避免显示默认的 "--"
+        uint8_t uid = g_current_active_user_id;
+        if (lv_obj_is_valid(guider_ui.screen_4_label_2))
+            lv_label_set_text_fmt(guider_ui.screen_4_label_2, "Time: %02d:%02d",
+                g_ui_data[uid].meds_schedule[0].hour, g_ui_data[uid].meds_schedule[0].min);
+        if (lv_obj_is_valid(guider_ui.screen_4_label_20))
+            lv_label_set_text_fmt(guider_ui.screen_4_label_20, "Time: %02d:%02d",
+                g_ui_data[uid].meds_schedule[1].hour, g_ui_data[uid].meds_schedule[1].min);
+        if (lv_obj_is_valid(guider_ui.screen_4_label_23))
+            lv_label_set_text_fmt(guider_ui.screen_4_label_23, "Time: %02d:%02d",
+                g_ui_data[uid].meds_schedule[2].hour, g_ui_data[uid].meds_schedule[2].min);
         break;
     }
     default:

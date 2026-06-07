@@ -20,8 +20,8 @@ void NMI_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 //void HardFault_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 
 
-extern SemaphoreHandle_t xDMA_Sem; // DMA·¢ËÍÍê³ÉĞÅºÅÁ¿
-extern EventGroupHandle_t xEventGroup; // ÊÂ¼ş×é¾ä±ú
+extern SemaphoreHandle_t xDMA_Sem; // DMA transfer completion semaphore
+extern EventGroupHandle_t xEventGroup; // Event group
 /*********************************************************************
  * @fn      NMI_Handler
  *
@@ -45,11 +45,11 @@ void NMI_Handler(void)
  */
 void HardFault_Handler(void)
 {
-    /* 1. ¶¨Òå±äÁ¿´æ´¢¹Ø¼ü¼Ä´æÆ÷ */
+    /* 1. Save key register values */
     uint32_t mepc, mcause, mtval, mstatus;
     uint32_t sp_val, ra_val;
 
-    /* 2. Ê¹ÓÃ RISC-V ÄÚÁª»ã±à¶ÁÈ¡ CSR ¼Ä´æÆ÷ */
+    /* 2. Read CSR registers using RISC-V assembly */
     __asm volatile("csrr %0, mepc"     : "=r"(mepc));
     __asm volatile("csrr %0, mcause"   : "=r"(mcause));
     __asm volatile("csrr %0, mtval"    : "=r"(mtval));
@@ -57,7 +57,7 @@ void HardFault_Handler(void)
     __asm volatile("mv %0, sp"         : "=r"(sp_val));
     __asm volatile("mv %0, ra"         : "=r"(ra_val));
 
-    /* 3. ´òÓ¡ºËĞÄ±ÀÀ£ÏÖ³¡ */
+    /* 3. Print fault context */
     printf("\r\n========================================\r\n");
     printf("[CRITICAL] !!! HardFault Detected !!!\r\n");
     printf("========================================\r\n");
@@ -69,9 +69,9 @@ void HardFault_Handler(void)
     printf("RA      (Return Addr): 0x%08lX\r\n", ra_val);
     printf("========================================\r\n");
 
-    /* 4. ³¢ÊÔ¶Ô MCAUSE ½øĞĞ¿É¶ÁĞÔ½âÎö */
+    /* 4. Attempt readable decoding of MCAUSE */
     {
-        uint32_t exception_code = mcause & 0x1F;  // µÍ5Î»ÊÇÒì³£±àºÅ
+        uint32_t exception_code = mcause & 0x1F;  // Lower 5 bits = exception code
         uint32_t is_interrupt   = (mcause >> 31) & 1;
         printf("[Decode] Type: %s, Code: %lu", is_interrupt ? "Interrupt" : "Exception", exception_code);
         if (!is_interrupt) {
@@ -99,10 +99,10 @@ void HardFault_Handler(void)
         printf("\r\n");
     }
 
-    /* 5. ³¢ÊÔ»ñÈ¡²¢´òÓ¡µ±Ç°ÕıÔÚÔËĞĞµÄ FreeRTOS ÈÎÎñÃû */
-    /* ×¢Òâ£ºÈç¹ûÓÉÓÚÄÚ´æÔ½½çµ¼ÖÂ FreeRTOS ÄÚºËÊı¾İ½á¹¹Ëğ»µ£¬
-       µ÷ÓÃ pcTaskGetName ¿ÉÄÜ»áÒı·¢¶ş´Î±ÀÀ££¬µ¼ÖÂ´òÓ¡²»È«¡£
-       Èç¹û·¢ÏÖ¿¨ËÀÇÒÃ»Ó¡³öÕâ¾ä»°£¬¿ÉÒÔ°ÑÕâĞĞ×¢ÊÍµô¡£ */
+    /* 5. Attempt to get and print the name of the currently running FreeRTOS task */
+    /* Note: Memory corruption due to out-of-bounds access can damage FreeRTOS kernel data structures,
+       causing pcTaskGetName to behave unexpectedly and potentially print garbage.
+       If the previous line prints garbage, uncomment the following line for debugging */
     if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
     {
         printf("[Debug] Current Task: %s\r\n", pcTaskGetName(NULL));
@@ -110,12 +110,12 @@ void HardFault_Handler(void)
 
     printf("System halted. Please check the logs above.\r\n");
 
-    /* 6. ËÀÑ­»·£¬·ÀÖ¹Ğ¾Æ¬²»¶ÏÖØÆô */
+    /* 6. Infinite loop to halt the chip */
     while (1)
     {
-        /* Èç¹ûÓĞ LED£¬¿ÉÒÔ¼ÓÒ»¶Î¼«Æä¼òµ¥µÄ·­×ª´úÂë£¬±ÈÈç£º
-           GPIOA->out ^= (1<<0); // Î±´úÂë£¬¸ù¾İÄãµÄÒı½ÅĞŞ¸Ä
-           for(volatile int i=0; i<1000000; i++); // ´ÖÑÓÊ±
+        /* Toggle LED, or add a simple blink code, e.g.:
+           GPIOA->out ^= (1<<0); // Pseudo-code, modify according to actual pin
+           for(volatile int i=0; i<1000000; i++); // Simple delay
         */
     }
 }
@@ -127,48 +127,48 @@ void TIM2_IRQHandler(void)
 {
   if(TIM_GetITStatus(TIM2, TIM_IT_Update) != RESET)
   {
-    // ÔÚÖĞ¶Ï·şÎñº¯Êı(ISR)ÖĞÉèÖÃ±êÖ¾Î»
+    // Clear interrupt flag in ISR
     TIM_ClearITPendingBit(TIM2, TIM_IT_Update);
   }
 }
 
-// ÒıÈëÍâ²¿µÄ RTOS ¾ä±ú
+// ï¿½ï¿½ï¿½ï¿½ï¿½â²¿ï¿½ï¿½ RTOS ï¿½ï¿½ï¿½
 extern EventGroupHandle_t xEventGroup;
 extern SemaphoreHandle_t xSem_MAX30102_Exti;
 
-// ¶¨ÒåÊÂ¼şÎ»£¨È·±£ÓëÄã app_task ÖĞµÄ¶¨ÒåÒ»ÖÂ£©
+// Event bit definitions, ensure consistency with definitions in app_task
 #define EVENT_SENSOR_DATA_READY (1 << 0)
 
 
-/* ================= ÕûºÏºóµÄ EXTI9_5 ÖĞ¶Ï·şÎñº¯Êı ================= */
+/* ================= MAX30102 EXTI9_5 interrupt handler ================= */
 void EXTI9_5_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 void EXTI9_5_IRQHandler(void)
 {
-    // ÓÃÓÚ¼ÇÂ¼ÊÇ·ñÓĞ¸ßÓÅÏÈ¼¶ÈÎÎñ±»»½ĞÑ£¬Í³Ò»ÔÚ×îºóÖ´ĞĞÇĞ»»
+    // Track whether a higher priority task has been woken for unified context switching
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
     BaseType_t xTaskWoken = pdFALSE;
 
-    // ÅĞ¶ÏÊÇ·ñÊÇ EXTI_Line6 (MAX30102 Òı½Å) ´¥·¢µÄÖĞ¶Ï
+    // Check whether EXTI_Line6 (MAX30102 interrupt) triggered the interrupt
     if (EXTI_GetITStatus(EXTI_Line6) != RESET)
     {
-        // 1. ¾¡ÔçÇå³ıÖĞ¶Ï±êÖ¾Î»
+        // 1. Clear interrupt pending flag
         EXTI_ClearITPendingBit(EXTI_Line6);
 
-        // 2. °²È«¼ì²é£ºÈ·±£ FreeRTOS µ÷¶ÈÆ÷ÒÑ¾­´¦ÓÚÔËĞĞ×´Ì¬
+        // 2. Safety check: ensure FreeRTOS scheduler is running
         if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING)
         {
-            // --- »úÖÆ A£ºÉèÖÃÊÂ¼ş±êÖ¾×é ---
+            // --- Method A: Set event group flag ---
             if (xEventGroup != NULL) {
                 xEventGroupSetBitsFromISR(xEventGroup, EVENT_SENSOR_DATA_READY, &xTaskWoken);
-                // Èç¹û»úÖÆA»½ĞÑÁË¸ü¸ßÓÅÏÈ¼¶ÈÎÎñ£¬µÇ¼ÇÏÂÀ´
+                // If method A woke a higher priority task, register it
                 if (xTaskWoken == pdTRUE) xHigherPriorityTaskWoken = pdTRUE;
             }
 
-            // --- »úÖÆ B£ºÊÍ·Å¶şÖµĞÅºÅÁ¿ ---
+            // --- Release binary semaphore for sensor B ---
             if (xSem_MAX30102_Exti != NULL) {
-                xTaskWoken = pdFALSE; // ¸´Î»¾Ö²¿±äÁ¿
+                xTaskWoken = pdFALSE; // Clear local variable
                 xSemaphoreGiveFromISR(xSem_MAX30102_Exti, &xTaskWoken);
-                // Èç¹û»úÖÆB»½ĞÑÁË¸ü¸ßÓÅÏÈ¼¶ÈÎÎñ£¬µÇ¼ÇÏÂÀ´
+                // If method B woke a higher priority task, register it
                 if (xTaskWoken == pdTRUE) xHigherPriorityTaskWoken = pdTRUE;
             }
         }
@@ -180,41 +180,41 @@ void EXTI9_5_IRQHandler(void)
     }
 }
 
-//RTC ÃëÖĞ¶Ï·şÎñº¯Êı
+//RTC interrupt handler
  void RTC_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 
 void RTC_IRQHandler(void) {
-    //ÄÖÖÓÖĞ¶Ï
+    // Alarm interrupt
     if (RTC_GetITStatus(RTC_IT_ALR) != RESET) {
 
-        // 1. Ö´ĞĞÄãµÄÌáĞÑÂß¼­
-        //³ÔÒ©Ê±¼äµ½ÁË£¬Ö´ĞĞÌáĞÑ²Ù×÷£¬±ÈÈçµãÁÁLED£¬»òÕß·¢ËÍÏûÏ¢µ½app_task.cÈÃËüÈ¥²¥±¨ÓïÒô
+        // 1. Execute alarm logic
+        // Medicine time reached: execute reminder logic, buzzer, LED, send message to app_task.c
         APP_LOG("Alarm Triggered! Time to take your medicine!\r\n");
-        //·¢ËÍÓïÒô²¥±¨ÃüÁîµ½ app_task.c
+        // Send command to app_task.c via queue
         Tianwen_Packet_t tianwen_packet;
-        tianwen_packet.id = CMD_TX_ALARM_TIME_UP; // ÕâÀï¿ÉÒÔ¶¨ÒåÒ»¸öĞÂµÄÖ¸Áî£¬±ÈÈç CMD_MED_REMINDER
-        tianwen_packet.data_len = 0; // Ã»ÓĞ¶îÍâÊı¾İ(ÃüÁîÖ¡)
+        tianwen_packet.id = CMD_TX_ALARM_TIME_UP; // You can customize a new command, e.g. CMD_MED_REMINDER
+        tianwen_packet.data_len = 0; // No additional data (empty frame)
         xQueueSendFromISR(sendtianwenQueue, &tianwen_packet, NULL);
         RTC_TimeTypeDef current_time;
-        BSP_RTC_GetDateTime(&current_time); // »ñÈ¡µ±Ç°Ê±¼ä
-        //ÏÔÊ¾ÔÚ½çÃæÉÏ£¬»òÕß·¢ËÍ¸øapp_task.cÖĞµÄÊ±¼ä¸üĞÂ¶ÓÁĞ,ÏÔÊ¾ÔÚ½çÃæÉÏ
+        BSP_RTC_GetDateTime(&current_time); // Get current time
+        // Display on console, or send to app_task.c for OLED display
          APP_LOG("Current Time: %04d-%02d-%02d %02d:%02d:%02d\r\n",
                 current_time.year, current_time.month, current_time.day,
                 current_time.hour, current_time.min, current_time.sec);
-         // 2. ¸üĞÂÏÂÒ»¸öÄÖÖÓÊ±¼ä£¬ÊµÏÖÑ­»·ÌáĞÑ
+         // 2. Set the next alarm time for cyclic reminder
         BSP_RTC_UpdateNextAlarm();
 
-        // 3. Çå³ı±êÖ¾Î»
+        // 3. Clear status flag
         RTC_ClearITPendingBit(RTC_IT_ALR);
         RTC_WaitForLastTask();
     }
 
-    // ÃëÖĞ¶Ï
+    // Second interrupt
     if (RTC_GetITStatus(RTC_IT_SEC) != RESET) {
         RTC_ClearITPendingBit(RTC_IT_SEC);
-        //Ã¿5Ãë¸üĞÂÒ»´Î½çÃæÉÏµÄÊ±¼äÏÔÊ¾£¬»òÕß·¢ËÍ¸øapp_task.cÖĞµÄÊ±¼ä¸üĞÂ¶ÓÁĞ,ÏÔÊ¾ÔÚ½çÃæÉÏ
+        // Update time display every 5 seconds, or send to app_task.c for OLED display
         // RTC_TimeTypeDef current_time;
-        // BSP_RTC_GetDateTime(&current_time); // »ñÈ¡µ±Ç°Ê±¼ä
+        // BSP_RTC_GetDateTime(&current_time); // ï¿½ï¿½È¡ï¿½ï¿½Ç°Ê±ï¿½ï¿½
         // APP_LOG("Current Time: %04d-%02d-%02d %02d:%02d:%02d\r\n",
         //         current_time.year, current_time.month, current_time.day,
         //         current_time.hour, current_time.min, current_time.sec);
@@ -222,57 +222,57 @@ void RTC_IRQHandler(void) {
     }
 }
 
-//ÌìÎÊÍ¨ĞÅ´®¿ÚÖĞ¶Ï·şÎñº¯Êı
+//ï¿½ï¿½ï¿½ï¿½Í¨ï¿½Å´ï¿½ï¿½ï¿½ï¿½Ğ¶Ï·ï¿½ï¿½ï¿½ï¿½ï¿½
 void USART3_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
-// ÉùÃ÷ÄÇ¸ö¶ÓÁĞ£¬È·±£ËüÒÑ¾­ÔÚÖ÷º¯ÊıÀï±» xQueueCreate ³õÊ¼»¯¹ıÁË
-extern QueueHandle_t CmdQueue; // ÌìÎÊÍ¨ĞÅÖ¸Áî¶ÓÁĞ
+// ï¿½ï¿½ï¿½ï¿½ï¿½Ç¸ï¿½ï¿½ï¿½ï¿½Ğ£ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½Ñ¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï±» xQueueCreate ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+extern QueueHandle_t CmdQueue; // ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½
 
-// USART3 ÖĞ¶Ï·şÎñº¯Êı
+// USART3 ï¿½Ğ¶Ï·ï¿½ï¿½ï¿½ï¿½ï¿½
 void USART3_IRQHandler(void)
 {
     uint8_t rx_data;
-    // ÓÃÓÚ±ê¼ÇÊÇ·ñĞèÒª½øĞĞÈÎÎñÇĞ»»
+    // ï¿½ï¿½ï¿½Ú±ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ğ»ï¿½
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
 
-    // ÅĞ¶ÏÊÇ·ñÊÇ½ÓÊÕ·Ç¿ÕÖĞ¶Ï (RXNE)
+    // ï¿½Ğ¶ï¿½ï¿½Ç·ï¿½ï¿½Ç½ï¿½ï¿½Õ·Ç¿ï¿½ï¿½Ğ¶ï¿½ (RXNE)
     if(USART_GetITStatus(USART3, USART_IT_RXNE) != RESET)
     {
-        // 1. ¶ÁÈ¡½ÓÊÕµ½µÄ×Ö½Ú£¨¶ÁÈ¡ DR ¼Ä´æÆ÷»á×Ô¶¯Çå³ı RXNE ±êÖ¾Î»£©
+        // 1. ï¿½ï¿½È¡ï¿½ï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½Ö½Ú£ï¿½ï¿½ï¿½È¡ DR ï¿½Ä´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ RXNE ï¿½ï¿½Ö¾Î»ï¿½ï¿½
         rx_data = (uint8_t)USART_ReceiveData(USART3);
 
-        // 2. ½«Êı¾İ·¢ËÍµ½ FreeRTOS ¶ÓÁĞÖĞ
-        // ×¢Òâ£ºÖĞ¶ÏÀï¾ø¶Ô²»ÄÜÓÃ xQueueSend£¬±ØĞëÓÃ xQueueSendFromISR
+        // 2. ï¿½ï¿½ï¿½ï¿½ï¿½İ·ï¿½ï¿½Íµï¿½ FreeRTOS ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        // ×¢ï¿½â£ºï¿½Ğ¶ï¿½ï¿½ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½ xQueueSendï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ xQueueSendFromISR
         if(CmdQueue != NULL)
         {
             xQueueSendFromISR(CmdQueue, &rx_data, &xHigherPriorityTaskWoken);
         }
 
-        // ±£ÏÕÆğ¼û£¬ÊÖ¶¯ÇåÒ»ÏÂÖĞ¶Ï±êÖ¾Î»
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½Ğ¶Ï±ï¿½Ö¾Î»
         USART_ClearITPendingBit(USART3, USART_IT_RXNE);
     }
 
-    // 3. FreeRTOS ¹Ø¼üÒ»²½£ºÈç¹û¸Õ¸ÕÈë¶ÓµÄÊı¾İ»½ĞÑÁËÒ»¸ö¸ßÓÅÏÈ¼¶ÈÎÎñ£¨±ÈÈçÎÒÃÇÒ»Ö±×èÈûµÈ´ıÊı¾İµÄÌìÎÊ½âÎöÈÎÎñ£©£¬
-    // ÄÇÃ´ÍË³öÖĞ¶ÏºóÁ¢¿Ì½øĞĞÈÎÎñµ÷¶È£¬±£Ö¤ÊµÊ±ĞÔ¡£
+    // 3. FreeRTOS ï¿½Ø¼ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ¸ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½ï¿½İ»ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¼ï¿½ï¿½ï¿½ï¿½ñ£¨±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»Ö±ï¿½ï¿½ï¿½ï¿½ï¿½È´ï¿½ï¿½ï¿½ï¿½İµï¿½ï¿½ï¿½ï¿½Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ñ£©£ï¿½
+    // ï¿½ï¿½Ã´ï¿½Ë³ï¿½ï¿½Ğ¶Ïºï¿½ï¿½ï¿½ï¿½Ì½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È£ï¿½ï¿½ï¿½Ö¤ÊµÊ±ï¿½Ô¡ï¿½
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 
 }
 
-/* xTask: ·¢ÉúÒç³öµÄÈÎÎñ¾ä±ú */
-/* pcTaskName: ·¢ÉúÒç³öµÄÈÎÎñÃû³Æ */
+/* xTask: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
+/* pcTaskName: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName)
 {
-    /* µ±³ÌĞòÔËĞĞµ½ÕâÀï£¬ËµÃ÷¶ÑÕ»ÒÑ¾­±ÀÁË */
+    /* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ğµï¿½ï¿½ï¿½ï¿½ï£¬Ëµï¿½ï¿½ï¿½ï¿½Õ»ï¿½Ñ¾ï¿½ï¿½ï¿½ï¿½ï¿½ */
 
-    // 1. ¿ÉÒÔÔÚÕâÀï´òÒ»¸ö¶Ïµã£¬·½±ãµ÷ÊÔ
-    // 2. ´®¿Ú´òÓ¡ÊÇË­±ÀÁË
+    // 1. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½Ïµã£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    // 2. ï¿½ï¿½ï¿½Ú´ï¿½Ó¡ï¿½ï¿½Ë­ï¿½ï¿½ï¿½ï¿½
     APP_LOG("Stack Overflow in task: %s\r\n", pcTaskName);
 
-    // 3. ½øÈëËÀÑ­»·£¬·ÀÖ¹´íÎóÀ©´ó
+    // 3. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     while(1);
 }
 
 /**
- * @brief  PD13 ÖĞ¶Ï·şÎñº¯Êı£¨¼«¼ò²âÊÔ°æ£©
+ * @brief  PD13 ï¿½Ğ¶Ï·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô°æ£©
  */
 void EXTI15_10_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 
@@ -280,25 +280,25 @@ void EXTI15_10_IRQHandler(void)
 {
     if (EXTI_GetITStatus(EXTI_Line13) != RESET)
     {
-        // ¼òÒ×ÑÓÊ±Ïû¶¶£¨½öÏŞ²âÊÔ£¬ÕıÊ½ÏîÄ¿ÑÏ½ûÔÚÖĞ¶ÏÄÚÑÓÊ±£©
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ş²ï¿½ï¿½Ô£ï¿½ï¿½ï¿½Ê½ï¿½ï¿½Ä¿ï¿½Ï½ï¿½ï¿½ï¿½ï¿½Ğ¶ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
         for(volatile uint32_t i=0; i<80000; i++);
 
         if (GPIO_ReadInputDataBit(GPIOD, GPIO_Pin_13) == 0)
         {
 
-            /*±£´æµ±Ç°ÓÃ»§Êı¾İ*/
+            /*ï¿½ï¿½ï¿½æµ±Ç°ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ï¿½*/
             SystemData_Save_To_Flash_ByUser(g_current_active_user_id);
 
 
-             // 1. ÇĞ»»ÓÃ»§ (¼ÙÉè MAX_USER Îª 3£¬Ö§³Ö 0, 1, 2 Ñ­»·)
+             // 1. ï¿½Ğ»ï¿½ï¿½Ã»ï¿½ (ï¿½ï¿½ï¿½ï¿½ MAX_USER Îª 3ï¿½ï¿½Ö§ï¿½ï¿½ 0, 1, 2 Ñ­ï¿½ï¿½)
             g_current_active_user_id = (g_current_active_user_id + 1) % 3;
 
             APP_LOG("Switched to user ID: %d\r\n", g_current_active_user_id);
 
-             // 2. ¸üĞÂ½çÃæÏÔÊ¾£¨Í¨¹ıÉèÖÃÈ«¾Ö UI Êı¾İ½á¹¹µÄ±êÖ¾Î»£¬ÈÃ½çÃæÈÎÎñÖªµÀÒªË¢ĞÂÁË£©
+             // 2. ï¿½ï¿½ï¿½Â½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¾ï¿½ï¿½Í¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È«ï¿½ï¿½ UI ï¿½ï¿½ï¿½İ½á¹¹ï¿½Ä±ï¿½Ö¾Î»ï¿½ï¿½ï¿½Ã½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öªï¿½ï¿½ÒªË¢ï¿½ï¿½ï¿½Ë£ï¿½
            g_ui_data[g_current_active_user_id].update_flags |= UI_FLAG_USER_STEP;
 
-            // 3. ²âÊÔ×Ô¶¯±£´æ£ºÇĞÍêÈËÁ¢¿Ì°Ñµ±Ç°ÈËµÄÅäÖÃĞ´½øËû¶ÀÁ¢µÄ Flash ÉÈÇø
+            // 3. ï¿½ï¿½ï¿½ï¿½ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½æ£ºï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì°Ñµï¿½Ç°ï¿½Ëµï¿½ï¿½ï¿½ï¿½ï¿½Ğ´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Flash ï¿½ï¿½ï¿½ï¿½
             //SystemData_Save_To_Flash_ByUser(g_current_active_user_id);
         }
 

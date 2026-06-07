@@ -10,14 +10,21 @@
 /* ================= 主控发送给天问的指令 (TX) ================= */
 #define CMD_TX_ALARM_TIME_UP    0x01  // 闹钟时间到
 #define CMD_TX_UNREGISTERED     0x03  // 未注册
+#define CMD_TX_FAIL_FACIAL      0x16  // 人脸添加失败（通用）
 #define CMD_TX_REGISTERED_USER  0x04  // 已注册，用户X
 #define CMD_TX_NOT_TIME_TO_EAT  0x05  // 未到吃药时间
 #define CMD_TX_TIME_TO_EAT      0x06  // 到了吃药时间
 #define CMD_TX_TEMP_RESULT      0x08  // 发送体温测量结果 (带数据)
-#define CMD_TX_HR_RESULT        0x0F  // 发送心率测量结果 (带数据)
-#define CMD_TX_SPO2_RESULT      0x0A  // 发送血氧测量结果 (带数据)
+#define CMD_TX_HR_SPO2_RESULT            0x0F  // 发送心率血氧测量结果 (带数据)
+#define CMD_TX_TEMPERATURE_HUMIDITY      0x0A  // 发送温度湿度测量结果 (带数据)
 #define CMD_TX_ADD_SUCCESS      0x0E  // 添加用户成功
 #define CMD_TX_BOOT_VOICE       0x11  // 开机语音播报
+
+#define CMD_TX_TAKE_PILL_1      0x10  // 吃药分步提示1
+#define CMD_TX_TAKE_PILL_2      0x12  // 吃药分步提示2
+#define CMD_TX_TAKE_PILL_3      0x13  // 吃药分步提示3
+#define CMD_TX_ALL_DONE         0x14  // 吃药完成提示
+
 /* ================= 天问发送给主控的指令 (RX) ================= */
 #define CMD_RX_START_FACE_ID    0x02  // 进行人脸识别
 #define CMD_RX_HEALTH_DETECT    0x07  // 进行健康检测

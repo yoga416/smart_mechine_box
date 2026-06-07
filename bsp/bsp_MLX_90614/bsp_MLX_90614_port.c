@@ -183,12 +183,14 @@ void MLX90614_Port_OnDataReady(float *surface_temp, float *body_temp)
     body_temp_x100 = (int16_t)(*body_temp * 100.0f);
     APP_LOG("[MLX90614] Body=%ld\r\n", (long)body_temp_x100);
 
-   // 发送给天问通信任务（小端发送）
+   // 发送给天问/LCD：拆分整数部分和小数部分（天问模块接收格式：整数在前，小数在后）
     Tianwen_Packet_t tianwen_packet;
+    memset(&tianwen_packet, 0x00, sizeof(Tianwen_Packet_t));
     tianwen_packet.id = SENSOR_ID_MLX_TEMP_BOTH;
-    tianwen_packet.data_len = 2; // 只发送体温，表面温度暂不发送
-    memcpy(&tianwen_packet.data[0], &body_temp_x100, 2); // 只发送体温，表面温度暂不发送
-     if (xQueueSend(sendtianwenQueue, &tianwen_packet, pdMS_TO_TICKS(100)) != pdTRUE) {
+    tianwen_packet.data_len = 2; // 体温(整数+小数) = 2字节
+    tianwen_packet.data[0] = (uint8_t)(body_temp_x100 / 100); // 体温整数部分
+    tianwen_packet.data[1] = (uint8_t)(body_temp_x100 % 100); // 体温小数部分
+    if(xQueueSend(sendtianwenQueue, &tianwen_packet, pdMS_TO_TICKS(100)) != pdTRUE) {
         printf("[MLX90614] Failed to send data to Tianwen queue!\r\n");
     }
 

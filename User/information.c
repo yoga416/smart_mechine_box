@@ -20,7 +20,7 @@ AlarmSche my_meds[3] = {
     {22, 20, 1},
     {22, 22, 1}
 };
-uint16_t current_time_virvual[6]={2026,5,28,0,0,50}; // 0-年高8位，1-年低8位，2-月，3-日，4-时，5-分
+uint16_t current_time_virvual[6]={2026,6,6,0,0,0}; // 0-年高8位，1-年低8位，2-月，3-日，4-时，5-分
 
 /* 全局硬件环境阈值 (由云端统一控制，不随用户切换而改变) */
 uint16_t g_box_temp_threshold = 4000; 
@@ -41,6 +41,7 @@ void SystemData_Init_Load(void)
         memset(&g_ui_data[uid], 0, sizeof(UI_DisplayData_t));
         g_ui_data[uid].magic_num = 0x55AA;
         g_ui_data[uid].wifi_status = 1; // 开机默认显示断开 'F'
+        g_ui_data[uid].led_status = 1;   // 默认开启 LED 提示
 
         // 计算该用户在 W25Q 中的独立扇区基地址
         uint32_t user_base_addr = DATA_SECTOR_ADDR + (uid * SECTOR_SIZE);
@@ -61,7 +62,8 @@ void SystemData_Init_Load(void)
                 memcpy(&g_ui_data[uid], &temp_data, sizeof(UI_DisplayData_t));
                 
                 // WiFi 状态是动态的，不从 Flash 恢复
-                g_ui_data[uid].wifi_status = 1; 
+                g_ui_data[uid].wifi_status = 1;
+                g_ui_data[uid].led_status = 1;  // 默认开启 LED，云端可下发命令关闭
                 
                 // 记住该用户当前的滚动偏移量
                 current_flash_offset[uid] = offset;
@@ -80,7 +82,8 @@ void SystemData_Init_Load(void)
             memset(&g_ui_data[uid], 0, sizeof(UI_DisplayData_t));
             g_ui_data[uid].magic_num = 0x55AA;
             g_ui_data[uid].wifi_status = 1;
-            
+            g_ui_data[uid].led_status = 1;   // 默认开启 LED 提示
+
             // 只有空片时，才引入系统默认吃药时间计划和默认数量
             for (int i = 0; i < MAX_SCHE; i++) {
                 g_ui_data[uid].meds_schedule[i].hour = my_meds[i].hour;
@@ -265,9 +268,9 @@ void check_missed_doses(void){
 
         APP_LOG("SEND MEDICATION REMINDER: Missed dose #%d at %02d:%02d on %02d-%02d\n", idx + 1,
              current_time.hour, current_time.min, current_time.month, current_time.day);
-        // char sms_text[64];
-        // snprintf(sms_text, sizeof(sms_text), "您今天第%d次药物未按时服用，请及时服药！", idx + 1);
-        // A7670C_SendSMS_Auto("18135183446", sms_text);
+         char sms_text[64];
+         snprintf(sms_text, sizeof(sms_text), "您今天第%d次药物未按时服用，请及时服药！", idx + 1);
+         A7670C_SendSMS_Auto("18135183446", sms_text);
 
     }
     SystemData_Save_To_Flash_ByUser(g_current_active_user_id);
@@ -277,34 +280,66 @@ void check_missed_doses(void){
  * @brief  更新所有用户的用药提示 LED 状态
  *         逻辑：若云端使能开启(led_status=1)，则在到达用药时间后 30 分钟内且未服用时点亮对应 LED
  */
-void Update_Medication_LEDs(void) 
+void Update_Medication_LEDs(void)
 {
     RTC_TimeTypeDef current_time;
     BSP_RTC_GetDateTime(&current_time);
 
-    for (int uid = 0; uid < MAX_USER; uid++) 
-    {
-        for (int m = 0; m < MAX_SCHE; m++) 
-        {
-            uint8_t led_index = uid * 3 + m + 1; // LED 1-9
+    /* 只有当云端使能开启 LED 提示时，才执行检查和更新 */
+    if (g_ui_data[g_current_active_user_id].led_status) {
 
-            // 判定条件：
-            // 1. 云端总开关开启 (led_status == 1)
-            // 2. 到达指定小时
-            // 3. 当前分钟在 [计划分钟+1, 计划分钟+30] 之间
-            // 4. 用户尚未标记为已服用 (meds_completed == 0)
-            if (g_ui_data[uid].led_status &&
-                current_time.hour == g_ui_data[uid].meds_schedule[m].hour &&
-                current_time.min > g_ui_data[uid].meds_schedule[m].min &&
-                current_time.min < g_ui_data[uid].meds_schedule[m].min + 30 &&
-                g_ui_data[uid].meds_completed[m] == 0) 
-            {
-                LED_STATE(led_index, 1);
+        if(g_current_active_user_id==0){
+           if(g_ui_data[g_current_active_user_id].pill_step == 1) {
+                LED_STATE(1,1); // 用户0的药品一的 LED
+
             } 
-            else 
-            {
-                // 其他情况，包括已被云端禁用、时间不匹配或已服药，均熄灭
-                LED_STATE(led_index, 0);
+            if(g_ui_data[g_current_active_user_id].pill_step == 2) {
+                LED_STATE(1,0);
+                LED_STATE(2,1); // 用户0的药品二的 LED
+            }
+            if(g_ui_data[g_current_active_user_id].pill_step == 3) {
+                LED_STATE(2,0); 
+                LED_STATE(3,1); // 用户0的药品三的 LED
+            }else if(g_ui_data[g_current_active_user_id].pill_step == 0)  {
+                LED_STATE(1,0);
+                LED_STATE(2,0);
+                LED_STATE(3,0);
+            }
+           
+        }else if(g_current_active_user_id==1){
+           if(g_ui_data[g_current_active_user_id].pill_step == 1) {
+                LED_STATE(4,1); // 用户0的药品一的 LED
+
+            } 
+            if(g_ui_data[g_current_active_user_id].pill_step == 2) {
+                LED_STATE(4,0);
+                LED_STATE(5,1); // 用户0的药品二的 LED
+            }
+            if(g_ui_data[g_current_active_user_id].pill_step == 3) {
+                LED_STATE(5,0); 
+                LED_STATE(6,1); // 用户0的药品三的 LED
+            }else if(g_ui_data[g_current_active_user_id].pill_step == 0)  {
+                LED_STATE(4,0);
+                LED_STATE(5,0);
+                LED_STATE(6,0);
+            } 
+
+        }else if(g_current_active_user_id==2){
+            if(g_ui_data[g_current_active_user_id].pill_step == 1) {
+                LED_STATE(7,1); // 用户0的药品一的 LED
+
+            } 
+            if(g_ui_data[g_current_active_user_id].pill_step == 2) {
+                LED_STATE(7,0);
+                LED_STATE(8,1); // 用户0的药品二的 LED
+            }
+            if(g_ui_data[g_current_active_user_id].pill_step == 3) {
+                LED_STATE(8,0); 
+                LED_STATE(9,1); // 用户0的药品三的 LED
+            }else if(g_ui_data[g_current_active_user_id].pill_step == 0)  {
+                LED_STATE(7,0);
+                LED_STATE(8,0);
+                LED_STATE(9,0);
             }
         }
     }

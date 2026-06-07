@@ -300,7 +300,9 @@ uint8_t g_peripheral_init(void)
     // 注意：如果有 handler 启动函数也可以加在这里，目前只看到你写了这两个
     //bsp_battery_port_init();
     // bsp_battery_task_init(); 
-    
+
+    LED_Init();//LED初始化
+    Buzzer_Init(); // 蜂鸣器初始化
     // //rtc初始化
     BSP_RTC_Init();
 
@@ -335,7 +337,7 @@ LCD_ShowString(100, 130, (u8 *)"Version 1.0", BLACK, WHITE, 16);
 
 /* 启动提示 */
 LCD_ShowString(70, 180, (u8 *)"System Starting...", RED, WHITE, 16);
-Delay_Ms(2000);
+Delay_Ms(500); // 显示 5 秒，观察效果
 
     // 初始化触摸屏的 I2C 接口
     CTP_IIC_Init();

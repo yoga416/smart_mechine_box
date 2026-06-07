@@ -105,6 +105,9 @@ typedef struct {
 
     /*一个时间段内是否吃药完成*/
     uint8_t meds_completed[3]; // 0:未完成, 1:完成
+
+    /*吃药分步LED控制: 0=空闲, 1/2/3=当前等待服用的药丸编号*/
+    uint8_t pill_step;
     // 7. 实时状态（不存 Flash 的运行状态）
     RTC_TimeTypeDef time;
 

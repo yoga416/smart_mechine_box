@@ -39,7 +39,7 @@ static const uint8_t *m12_get_bitmap_cb(const lv_font_t *font, uint32_t unicode)
     W25Q_ReadData(W25Q_FONT_OFFSET + bitmap_index, w25q_glyph_buf, read_len);
     return w25q_glyph_buf;
 }
-/* Bitmap data stored in W25Q external flash */  // ������
+/* Bitmap data stored in W25Q external flash */  // Bitmap storage
 /*---------------------
  *  GLYPH DESCRIPTION
  *--------------------*/

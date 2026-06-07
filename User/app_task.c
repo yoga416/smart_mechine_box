@@ -129,9 +129,10 @@ void app_task(void *pvParameters)
     xQueueSend(sendtianwenQueue, &tianwen_packet, portMAX_DELAY); // 确保开机播报命令一定能发送出去
 
     //设置时间：
-    BSP_RTC_ModifyTime(current_time_virvual[0], current_time_virvual[1], current_time_virvual[2], current_time_virvual[3], current_time_virvual[4], current_time_virvual[5]); // 设置初始时间为2026年3月2日23:59:00
-    //设置闹钟(已经设置就生效，所以放在主循环前面)
-    ///BSP_RTC_UpdateNextAlarm(); // 根据 my_meds 数组设置第一个闹钟
+    BSP_RTC_ModifyTime(current_time_virvual[0], current_time_virvual[1], 
+    current_time_virvual[2], current_time_virvual[3], current_time_virvual[4], 
+    current_time_virvual[5]); // 
+
 
     //定义一个变量来跟踪当前检查的吃药时间索引
     AppMsg_t msg;
@@ -163,9 +164,10 @@ void app_task(void *pvParameters)
                     g_current_active_user_id = msg.data[2]; 
                     APP_LOG("[App] Recognized User ID: %d\n", g_current_active_user_id);
                     
-                    // 【新增核心代码】：把新用户的吃药时间瞬间同步给后台的闹钟数组！
+                    // 把新用户的吃药时间同步到 RTC 硬件闹钟
                     memcpy(my_meds, g_ui_data[g_current_active_user_id].meds_schedule, sizeof(my_meds));
-                    
+                    BSP_RTC_UpdateNextAlarm(); // 更新硬件闹钟为新用户的时间
+
                     // 更新界面显示
                     g_ui_data[g_current_active_user_id].update_flags |= UI_FLAG_USER_STEP;
                     g_ui_data[g_current_active_user_id].update_flags |= UI_FLAG_SCHEDULE; // 【新增】：让屏幕上的 08:30 等数字立即刷新成新用户的
@@ -183,6 +185,8 @@ void app_task(void *pvParameters)
 
                 case MSG_FACE_ADD_FAIL:// 人脸添加失败事件
                     APP_LOG("[App] Event: Face add Fail\n");
+                    tianwen_packet.id = CMD_TX_FAIL_FACIAL; 
+                    xQueueSend(sendtianwenQueue, &tianwen_packet, 0); 
                     break;
                 case MSG_FACE_ADD_START:// 人脸添加开始事件
                     APP_LOG("[App] Event: Face add Start\n");
@@ -194,20 +198,10 @@ void app_task(void *pvParameters)
                     FR_SendPacket((FR_packet_t *)&msg_K20); 
                     break;
                 default:
+                    APP_LOG("[App] Event: Unknown event\n");
                     break;
             }
         }
-        //    // /*测试串口发送5s发一次*/
-        // if(xTaskGetTickCount() - last_time >= pdMS_TO_TICKS(5000)) {
-        //     last_time = xTaskGetTickCount();
-        // FR_packet_t test_pkt;
-        // test_pkt.sensor_id = 0x00; // 模拟一个传感器ID
-        // test_pkt.data_len = 3; // 模拟3字节数据
-        // test_pkt.payload[0] = 0x01; // 模拟命令：注册(0x00)/识别(0x01)
-        // test_pkt.payload[1] = 0x01; // 模拟结果：注册失败(0x03)/识别失败(0x00)，注册成功(0x00)/识别成功(0x01)
-        // test_pkt.payload[2] = 0x02; // 模拟用户ID 0x00//0x01/0x02...
-        // FR_SendPacket((FR_packet_t *)&test_pkt); // 发送到 ESP8266
-        // }
 
         /*接收人脸识别的数据*/
         if (FR_ReceivePacket_Block(&rx_pkt, pdMS_TO_TICKS(100))==0) {
@@ -269,7 +263,7 @@ void lcd_task(void *pvParameters)
 
         //设置看门狗事件位，表示 lcd_task 正常运行
         xEventGroupSetBits(xWatchdogEventGroup, WDOG_BIT_LCD_TASK);
-        vTaskDelay(pdMS_TO_TICKS(5)); // 每5ms更新一次 LCD
+        vTaskDelay(pdMS_TO_TICKS(30)); // 每20ms更新一次 LCD
     }
 }
 
@@ -295,8 +289,8 @@ void sensor_lcd_task(void *pvParameters)
         current_tick = xTaskGetTickCount();
         if ((current_tick - last_miss_check_tick) >= pdMS_TO_TICKS(1000)) {
             check_missed_doses();
-            Update_Medication_LEDs(); // 根据最新的漏服检查结果更新 LED 状态
-            Buzzer_Control();         // 更新用药提示蜂鸣器
+            Update_Medication_LEDs(); // 更新吃药状态 LED 灯
+            Buzzer_Control();         // 根据漏服状态控制蜂鸣器
 
             last_miss_check_tick = current_tick;
         }
@@ -309,17 +303,16 @@ void sensor_lcd_task(void *pvParameters)
             switch(sensor_lcd_packet.id)
             {
                 case SENSOR_ID_HEART_RATE_SPO2: {
-                    uint16_t hr = (sensor_lcd_packet.data[0] << 8) | sensor_lcd_packet.data[1];
-                    uint16_t spo2 = (sensor_lcd_packet.data[2] << 8) | sensor_lcd_packet.data[3];
+                    // 新变长协议：data[0]=心率整数, data[1]=心率小数, data[2]=血氧整数, data[3]=血氧小数
+                    uint16_t hr = (uint16_t)sensor_lcd_packet.data[0] * 100 + sensor_lcd_packet.data[1];
+                    uint16_t spo2 = (uint16_t)sensor_lcd_packet.data[2] * 100 + sensor_lcd_packet.data[3];
                     // 核心修改：追加到历史数组并存 Flash
-                    Add_History_HR_SpO2(hr, spo2); 
+                    Add_History_HR_SpO2(hr, spo2);
                     break;
                 }
                 case SENSOR_ID_MLX_TEMP_BOTH: {
-            // 使用小端模式解析 (低位在前)
-            uint16_t bt = (uint16_t)(sensor_lcd_packet.data[0] | (sensor_lcd_packet.data[1] << 8));
-    
-            // 如果原数据有可能是负数（虽然体温通常为正），建议转为 int16_t
+            // 新变长协议：data[0]=体温整数, data[1]=体温小数
+            uint16_t bt = (uint16_t)sensor_lcd_packet.data[0] * 100 + sensor_lcd_packet.data[1];
             int16_t bt_signed = (int16_t)bt;
             Add_History_BodyTemp(bt_signed);
             break;
@@ -331,7 +324,7 @@ void sensor_lcd_task(void *pvParameters)
 
                     // 【更正】使用全局固定的硬件阈值进行监测 (不随用户切换改变)
                     if (et > g_box_temp_threshold || eh > g_box_humi_threshold) {
-                        Trigger_Buzzer(10000); 
+                        Trigger_Buzzer(10000);
                     }
                     break;
                 }
@@ -727,7 +720,7 @@ void usart_task(void *pvParameters)
                     BSP_RTC_GetDateTime(&g_ui_data[g_current_active_user_id].time);
                     g_ui_data[g_current_active_user_id].update_flags |= UI_FLAG_TIME;
                     
-                    printf("[Time Sync] RTC & LCD display calibrated successfully!\n");
+                    printf("[Time Sync] RTC successfully!\n");
                 }
             }
 
@@ -962,6 +955,7 @@ void watchdog_task(void *pvParameters)
              IWDG_ReloadCounter(); // 喂独立看门狗
             xEventGroupClearBits(xWatchdogEventGroup, WDOG_BIT_ALL_TASKS); // 清除所有任务位，准备下一轮监测
         }
+    APP_LOG("pill_step: %d\n", g_ui_data[g_current_active_user_id].pill_step);
             vTaskDelay(pdMS_TO_TICKS(100));
     }
 
@@ -979,9 +973,10 @@ void check_medication_time(void) {
     
     //APP_LOG("[App] Checking medication time... Current time: %02d:%02d\n", current_time.hour, current_time.min);
     
-    // 遍历检查设定的3个吃药时间
+    // 遍历检查当前用户的3个吃药时间
+    AlarmSche *schedule = g_ui_data[g_current_active_user_id].meds_schedule;
     for (int i = 0; i < MAX_SCHE; i++) {
-        int16_t target_total_mins = my_meds[i].hour * 60 + my_meds[i].min;
+        int16_t target_total_mins = schedule[i].hour * 60 + schedule[i].min;
         int16_t diff_mins = curr_total_mins - target_total_mins;
         
         // 处理跨天的情况
@@ -989,7 +984,7 @@ void check_medication_time(void) {
         else if (diff_mins < -12 * 60) diff_mins += 24 * 60;
         
         //APP_LOG("[App] Checking med #%d: target time %02d:%02d, diff_mins = %d\n", i+1, my_meds[i].hour, my_meds[i].min, diff_m
-        if (diff_mins >= -30 &&diff_mins < 10) { // 当前时间在吃药时间的前30分钟和后十分钟内
+        if (diff_mins >= -10 &&diff_mins < 10) { // 当前时间在吃药时间的前10分钟和后十分钟内
             is_time_to_eat = 1; 
             active_med_idx = i; // 把当前触发的这顿药的编号记下来
             break; 
@@ -1021,15 +1016,24 @@ void check_medication_time(void) {
 
             g_ui_data[g_current_active_user_id].screen_3_update_step = true;  
             
-            // // 只有刚刚进入吃药时间的那一刻，才自动发数据帧让天问播报
-            // Tianwen_Packet_t tw_pkt = {0};
-            // tw_pkt.id = CMD_TX_TIME_TO_EAT;
-            // xQueueSend(sendtianwenQueue, &tw_pkt, 0);
-            // APP_LOG("[Medication Time] It's time to take medicine #%d! Resetting status and triggering voice reminder.\n", active_med_idx + 1);
+            // 只有刚刚进入吃药时间的那一刻，才自动发数据帧让天问播报
+            Tianwen_Packet_t tw_pkt = {0};
+            tw_pkt.id = CMD_TX_TAKE_PILL_1;
+            tw_pkt.data_len = 1;
+            tw_pkt.data[0] = g_ui_data[g_current_active_user_id].meds_schedule[0].pill_count;  // 第1种药的粒数
+            xQueueSend(sendtianwenQueue, &tw_pkt, 0);
+            APP_LOG("[App] Time to eat! Triggering voice reminder for %d pills.\n", tw_pkt.data[0]);
+
+            // 启动分步吃药LED：第一个药丸的LED亮起
+            g_ui_data[g_current_active_user_id].pill_step = 1;
         }
-       
+
     } else {
-        g_ui_data[g_current_active_user_id].screen_3_update_step = false;  
+        g_ui_data[g_current_active_user_id].screen_3_update_step = false;
+        // 离开用药时间窗口，清除分步吃药状态，所有LED熄灭
+        if (g_ui_data[g_current_active_user_id].pill_step > 0) {
+            g_ui_data[g_current_active_user_id].pill_step = 0;
+        }
     }
 }
 
@@ -1057,9 +1061,6 @@ void Send_Missed_Medication_Record(uint8_t user_id, uint8_t med_idx,
     // 3. 发送给 ESP32
     // 方式A: 直接调用底层串口/DMA发送 (会在此处阻塞等待发送完成)
     USART_WIFI_ESP_Send(&pkt); 
-    
-    // 方式B: 推荐做法！压入 RingBuffer，由专用的 usart_task 异步发送，不阻塞当前任务
-    // RingBuffer_push(&g_ring_buffer, &pkt);
 }
 
 // 3. 核心查找函数

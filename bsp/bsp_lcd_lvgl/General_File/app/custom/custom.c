@@ -16,8 +16,11 @@
 #include "lvgl.h"
 #include "custom.h"
 #include "../bsp/bsp_lcd_lvgl/General_File/app/generated/gui_guider.h"
-#include "information.h" 
+#include "information.h"
 #include "app_task.h"    // UI_FLAG_MED_STATUS 等标志定义
+#include "../bsp/bsp_tianwen/bsp_tianwen_reg.h"
+
+extern QueueHandle_t sendtianwenQueue; // 天问通信命令队列
 
 /*********************
  * DEFINES
@@ -214,16 +217,48 @@ void btn_take_med_event_cb(lv_event_t * e)
             lv_label_set_text(label, "记录");
         }
         // 获取触发按钮的指针，并更新对应的状态
+        Tianwen_Packet_t tw_pkt = {0}; // 用于发送数据帧给天问模块
+
         if (btn == guider_ui.screen_3_btn_med1) {
             g_ui_data[g_current_active_user_id].med_status[0] = true; // 记录药品一已服用
+            // 分步LED：药一已服 → 灭LED1，亮LED2
+            if (g_ui_data[g_current_active_user_id].pill_step == 1) {
+                g_ui_data[g_current_active_user_id].pill_step = 2;
+                // TODO: 发送数据帧给天问 — 播报第2种药的粒数
+                tw_pkt.id = CMD_TX_TAKE_PILL_2;  // 需要你在头文件中定义
+                tw_pkt.data_len =1;
+                tw_pkt.data[0] = g_ui_data[g_current_active_user_id].meds_schedule[1].pill_count;  // 第2种药的粒数
+                xQueueSend(sendtianwenQueue, &tw_pkt, 0);
+                APP_LOG("[UI] Took pill 1, triggering voice reminder for %d pills of medicine 2.\n", tw_pkt.data[0]);
+            }
         } else if (btn == guider_ui.screen_3_btn_med2) {
             g_ui_data[g_current_active_user_id].med_status[1] = true; // 记录药品二已服用
+            // 分步LED：药二已服 → 灭LED2，亮LED3
+            if (g_ui_data[g_current_active_user_id].pill_step == 2) {
+                g_ui_data[g_current_active_user_id].pill_step = 3;
+                // TODO: 发送数据帧给天问 — 播报第3种药的粒数
+                tw_pkt.id = CMD_TX_TAKE_PILL_3;  // 需要你在头文件中定义
+                tw_pkt.data_len =1;
+                tw_pkt.data[0] = g_ui_data[g_current_active_user_id].meds_schedule[2].pill_count;  // 第3种药的粒数
+                xQueueSend(sendtianwenQueue, &tw_pkt, 0);
+                APP_LOG("[UI] Took pill 2, triggering voice reminder for %d pills of medicine 3.\n", tw_pkt.data[0]);
+            }
         } else if (btn == guider_ui.screen_3_btn_med3) {
             g_ui_data[g_current_active_user_id].med_status[2] = true; // 记录药品三已服用
+            // 分步LED：药三已服 → 全部熄灭，分步完成
+            if (g_ui_data[g_current_active_user_id].pill_step == 3) {
+                g_ui_data[g_current_active_user_id].pill_step = 0;
+                // TODO: 发送数据帧给天问 — 播报"药已吃完"
+                tw_pkt.id = CMD_TX_ALL_DONE;
+                tw_pkt.data_len = 1;
+                tw_pkt.data[0] = 0xAB; 
+                xQueueSend(sendtianwenQueue, &tw_pkt, 0);
+                APP_LOG("[UI] Took pill 3, all meds done! Triggering voice reminder for completion.\n");
+            }
         }
         // 三顿药都吃完则标记 meds_completed
-        if(g_ui_data[g_current_active_user_id].med_status[0]==1 && 
-           g_ui_data[g_current_active_user_id].med_status[1]==1 && 
+        if(g_ui_data[g_current_active_user_id].med_status[0]==1 &&
+           g_ui_data[g_current_active_user_id].med_status[1]==1 &&
            g_ui_data[g_current_active_user_id].med_status[2]==1) {
             // 查找当前哪一顿还未完成
             for(int i = 0; i < 3; i++) {
@@ -232,6 +267,8 @@ void btn_take_med_event_cb(lv_event_t * e)
                     break;
                 }
             }
+            // 确保分步LED全部熄灭
+            g_ui_data[g_current_active_user_id].pill_step = 0;
         }
         // 禁用该按钮，防止重复点击
         lv_obj_add_state(btn, LV_STATE_DISABLED); 
