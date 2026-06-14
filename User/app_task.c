@@ -76,6 +76,8 @@ TaskHandle_t tianwenTask_Handler;
 TaskHandle_t lcdTask_Handler; // 如果有 LCD 任务的话
 
 
+#define  face_id_MAX  3 // 人脸库最大容量，根据实际需求调整
+uint8_t face_count = 0; // 当前人脸库中已存储的人脸数量
 // 2. 建立一二线城市映射表 (全局常量，存放在 Flash 中节省 RAM)
 const CityMap city_map[] = {
     // 【一线城市】
@@ -189,6 +191,14 @@ void app_task(void *pvParameters)
                     xQueueSend(sendtianwenQueue, &tianwen_packet, 0); 
                     break;
                 case MSG_FACE_ADD_START:// 人脸添加开始事件
+                    if(face_count >= face_id_MAX) {
+                        APP_LOG("[App] Face library full. Cannot add more faces.\n");
+                        msg_FR.event_id = MSG_FACE_ADD_FAIL;
+                        xQueueSend(xAppEventQueue, &msg_FR, 0);
+                        tianwen_packet.id = CMD_TX_FAIL_FACIAL;
+                        xQueueSend(sendtianwenQueue, &tianwen_packet, 0);
+                        break;
+                    } else {
                     APP_LOG("[App] Event: Face add Start\n");
                      msg_K20.sensor_id = 0x00; // 模拟一个传感器ID
                     msg_K20.data_len = 3; // 3字节数据
@@ -197,6 +207,7 @@ void app_task(void *pvParameters)
                     msg_K20.payload[2] = 0x5A; // 用户ID 0x00//0x01/0x02...
                     FR_SendPacket((FR_packet_t *)&msg_K20); 
                     break;
+                    }
                 default:
                     APP_LOG("[App] Event: Unknown event\n");
                     break;
@@ -210,6 +221,8 @@ void app_task(void *pvParameters)
             /* payload[0]: 命令 (0：注册，1：识别) */
             /* payload[1]: 识别结果 (0：失败, 1：成功)/注册结果（2：成功，3：失败） */
             /* payload[2]: 用户ID */
+            //成功添加人脸后，更新 face_count 并在日志中打印当前人脸库状态
+            face_count++;
             if (rx_pkt.payload[0] == 0x00) { // 注册相关
                 if (rx_pkt.payload[1] == 0x02) {
                     msg_FR.event_id = MSG_FACE_ADD_SUCCESS;
@@ -955,7 +968,7 @@ void watchdog_task(void *pvParameters)
              IWDG_ReloadCounter(); // 喂独立看门狗
             xEventGroupClearBits(xWatchdogEventGroup, WDOG_BIT_ALL_TASKS); // 清除所有任务位，准备下一轮监测
         }
-    APP_LOG("pill_step: %d\n", g_ui_data[g_current_active_user_id].pill_step);
+    //APP_LOG("pill_step: %d\n", g_ui_data[g_current_active_user_id].pill_step);
             vTaskDelay(pdMS_TO_TICKS(100));
     }
 

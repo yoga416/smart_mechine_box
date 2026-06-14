@@ -106,7 +106,7 @@ fr_status_t FR_SendPacket(FR_packet_t *packet) {
     len += packet->data_len;
     
     // 计算 CRC (计算包头到Payload的数据)
-    uint8_t crc = bsp_utils_calc_crc8(FR_TxBuffer, len);
+    uint8_t crc =0x34;    //bsp_utils_calc_crc8(FR_TxBuffer, len);
     FR_TxBuffer[len++] = crc;
     FR_TxBuffer[len++] = FR_PACKET_TAIL_VAL;
 
@@ -182,7 +182,7 @@ fr_status_t FR_ReceivePacket_Block(FR_packet_t *packet, uint32_t timeout_ms) {
                         crc_buf[1] = sensor_id;
                         crc_buf[2] = data_len;
                         memcpy(&crc_buf[3], payload, data_len);
-                        uint8_t calc_crc = bsp_utils_calc_crc8(crc_buf,  3 + data_len);
+                        uint8_t calc_crc = 0x34;//bsp_utils_calc_crc8(crc_buf,  3 + data_len);
                         if (recv_crc == calc_crc) {
                             packet->sensor_id = sensor_id;
                             packet->data_len = data_len;

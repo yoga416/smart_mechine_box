@@ -195,6 +195,7 @@ void RTC_IRQHandler(void) {
         tianwen_packet.id = CMD_TX_ALARM_TIME_UP; // You can customize a new command, e.g. CMD_MED_REMINDER
         tianwen_packet.data_len = 0; // No additional data (empty frame)
         xQueueSendFromISR(sendtianwenQueue, &tianwen_packet, NULL);
+        
         RTC_TimeTypeDef current_time;
         BSP_RTC_GetDateTime(&current_time); // Get current time
         // Display on console, or send to app_task.c for OLED display
